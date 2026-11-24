@@ -1,0 +1,15 @@
+# secrets
+.env
+
+# python
+__pycache__/
+.venv/
+.ruff_cache/
+.pytest_cache/
+
+# frontend
+node_modules/
+dist/
+
+# runtime data
+data/
