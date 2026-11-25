@@ -10,11 +10,17 @@ Work items for obeg. Due Monday 2026-11-30.
   - [x] Pre-commit: prek with ruff, ty, Biome + hygiene hooks
   - [x] Docker: one container (FastAPI serves built frontend), `docker-compose.yml`
   - [x] justfile: `setup`, `dev`, `check`, `test`, `up`, `down`, `logs`
-  - [x] `.env.example` with `OPENAI_API_KEY`
-- [ ] Learn a brand (Screen 1)
-- [ ] Studio (Screen 2)
-- [ ] README
+  - [x] `.env.example` with `OPENROUTER_API_KEY`
+- [ ] Spike: tool-call argument streaming through OpenRouter (candidate models, timing, cost)
+- [ ] Learn a brand (Setup)
+- [ ] Studio
+- [ ] Evaluation plan (design only, drafted mid-week)
+- [ ] Two contrasting demo brands, with screenshots
+- [ ] Cost and time log, kept from now on
+- [ ] README, written incrementally from the ADRs
+
+## Stretch
+- Corrections: edit the Design system in Setup
 
 ## Open decisions
-- Design system format: Pydantic schema, DESIGN.md-style file, or both.
-- Website capture: Playwright or something lighter (e.g. `agent-browser`); needs fetch + screenshots only.
+- None; design decisions live in `docs/adr/`.

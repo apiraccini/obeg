@@ -1,0 +1,69 @@
+# obeg
+
+obeg learns a brand once, then writes on-brand marketing emails from a chat prompt.
+
+## Brand
+
+**Brand**:
+An e-commerce company whose look and voice obeg learns.
+_Avoid_: client, customer, store
+
+**Brand source**:
+A website URL or uploaded document that obeg reads to learn a Brand.
+_Avoid_: input, asset, upload
+
+**Brand guideline**:
+A Brand source in which the Brand states its own rules (colours, fonts, voice); it outranks the website.
+_Avoid_: brand book, style guide
+
+**Design system**:
+The structured description of how a Brand looks and sounds; the only thing email writing reads about the Brand. A Brand has exactly one.
+_Avoid_: brand kit, brand profile, style guide
+
+**Brand details**:
+Facts about the Brand that an Email's footer needs, such as company name, postal address and social links; not part of the Design system.
+_Avoid_: brand info, company profile
+
+**Brand image**:
+An image found on the Brand's website, such as the logo or a lifestyle photo, that an Email may show.
+_Avoid_: asset, media, picture
+
+**Learning**:
+Turning Brand sources into a Design system; each new source updates the existing Design system instead of rebuilding it.
+_Avoid_: extraction, ingestion, onboarding, re-learn
+
+**Correction**:
+A change the user makes directly to the Design system; it outranks every Brand source.
+_Avoid_: override, manual edit
+
+## Email
+
+**Session**:
+One Studio chat about one Email for one Brand.
+_Avoid_: conversation, thread, chat
+
+**Email**:
+The marketing email built during a Session, ready to send as HTML.
+_Avoid_: template, newsletter, campaign
+
+**Revision**:
+One state of the Email, produced by a single user message in the Session; each follow-up builds on the previous Revision.
+_Avoid_: version, draft, edit
+
+**Section**:
+One part of an Email, such as the subject line, hero or call to action.
+_Avoid_: block, component, part
+
+**Rationale**:
+The short, user-facing explanation of why a Section looks or reads the way it does.
+_Avoid_: reasoning, explanation, thoughts
+
+## Screens
+
+**Setup**:
+The screen where the user gives Brand sources and reviews the learned Design system.
+_Avoid_: onboarding, brand page
+
+**Studio**:
+The screen with the Session chat on the left and the live Email preview on the right.
+_Avoid_: editor, composer
