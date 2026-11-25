@@ -9,6 +9,28 @@
       "computedHash": "a0dfac7503f69bcf529b2660fc79964064c4f179eb65695904ddc45fc0d99d20",
       "installMode": "copy"
     },
+    "archify": {
+      "source": "archify.si",
+      "sourceUrl": "https://archify.si",
+      "sourceType": "well-known",
+      "computedHash": "82eb6a26d4f2482d7eb3017336c17b1cc574e92da54ea6982d13bae7b694867e",
+      "wellKnownDigest": "sha256:3084813ffd0e7e99d4268dde67bbdfe23789538b82c355a369519adbab002571"
+    },
+    "building-pydantic-ai-agents": {
+      "source": "pydantic/skills",
+      "commit": "06d0f39341721a983bd6ac931e3629d2006ed70d",
+      "sourceType": "github",
+      "skillPath": "skills/building-pydantic-ai-agents/SKILL.md",
+      "computedHash": "433337a7d3227af428621c007a01bceca0caf621ab1a770adc39754ad6cba06e",
+      "installMode": "copy"
+    },
+    "domain-modeling": {
+      "source": "mattpocock/skills",
+      "commit": "d65391149dbb5fe76478e76fa8d5122b2aa5a70e",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/domain-modeling/SKILL.md",
+      "computedHash": "b78689833404148c769077355e12dbe5ad996a158a1e21e58ddf169e439d9d8c"
+    },
     "fastapi": {
       "source": "fastapi/fastapi",
       "ref": "master",
@@ -18,13 +40,20 @@
       "computedHash": "141f0146e357365d518029ccc74e5b0a256f9a352573c65856780995d1bea52c",
       "installMode": "copy"
     },
-    "langchain-build-agent": {
-      "source": "langchain-ai/langchain-skills",
-      "commit": "ab84b0b5a3164ee17eb78b0828e58c48186f54ce",
+    "grill-with-docs": {
+      "source": "mattpocock/skills",
+      "commit": "d65391149dbb5fe76478e76fa8d5122b2aa5a70e",
       "sourceType": "github",
-      "skillPath": "skills/langchain-build-agent/SKILL.md",
-      "computedHash": "f61047ed2866022d3b816a93498b15280854b5ab4e6dd199eae902e18598440d",
+      "skillPath": "skills/engineering/grill-with-docs/SKILL.md",
+      "computedHash": "02e258f41d210f9b2e7cce9faf62b3c59e8fcebe5d2736369c3cd07d471324f8",
       "installMode": "copy"
+    },
+    "grilling": {
+      "source": "mattpocock/skills",
+      "commit": "d65391149dbb5fe76478e76fa8d5122b2aa5a70e",
+      "sourceType": "github",
+      "skillPath": "skills/productivity/grilling/SKILL.md",
+      "computedHash": "485451958784497cd4c4dbea13cb5bbb579da58fac0d0e45f3bcb310fab68ac7"
     },
     "pydantic": {
       "source": "pydantic/skills",
@@ -32,6 +61,14 @@
       "sourceType": "github",
       "skillPath": "skills/pydantic/SKILL.md",
       "computedHash": "434540e43897b5ad8db567d7a77bd71ec0522e10134aaa23941050ca7ff7e1e7",
+      "installMode": "copy"
+    },
+    "pydantic-ai-harness": {
+      "source": "pydantic/skills",
+      "commit": "06d0f39341721a983bd6ac931e3629d2006ed70d",
+      "sourceType": "github",
+      "skillPath": "skills/pydantic-ai-harness/SKILL.md",
+      "computedHash": "24a3fe2c4d061dfb3d4211f506df542c8ce607a66f02e0f8d09e21c64f610bb0",
       "installMode": "copy"
     },
     "vercel-react-best-practices": {
