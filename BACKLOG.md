@@ -11,7 +11,7 @@ Work items for obeg. Due Monday 2026-11-30.
   - [x] Docker: one container (FastAPI serves built frontend), `docker-compose.yml`
   - [x] justfile: `setup`, `dev`, `check`, `test`, `up`, `down`, `logs`
   - [x] `.env.example` with `OPENROUTER_API_KEY`
-- [ ] Spike: tool-call argument streaming through OpenRouter (candidate models, timing, cost)
+- [x] Spike: tool-call argument streaming through OpenRouter (candidate models, timing, cost)
 - [ ] Learn a brand (Setup)
 - [ ] Studio
 - [ ] Evaluation plan (design only, drafted mid-week)

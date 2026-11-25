@@ -16,7 +16,7 @@ _dev-backend:
     cd backend && uv run fastapi dev
 
 _dev-frontend:
-    cd frontend && bun run dev
+    cd frontend && bun run dev < /dev/null
 
 # Lint and type-check everything
 check:
