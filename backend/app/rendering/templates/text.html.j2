@@ -1,0 +1,5 @@
+{% set align = 'center' if f.align == 'center' else 'left' %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:16px 32px;text-align:{{ align }};font-family:{{ look.body_font }};font-size:16px;line-height:25px;color:{{ look.text }};">
+{% if f.heading %}<h2 style="margin:0 0 12px;font-family:{{ look.heading_font }};font-size:24px;line-height:30px;color:{{ look.heading_on(look.background) }};">{{ t(f.heading) }}</h2>{% endif %}
+{{ rich(f.body) }}
+</td></tr></table>

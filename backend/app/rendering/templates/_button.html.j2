@@ -1,0 +1,8 @@
+{% macro button(look, label, url, fill, align='center') -%}
+{% set text_colour = look.colours.button_text if fill == look.colours.button_background else look.text_on(fill) %}
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="{{ align }}" style="margin:0 auto;">
+<tr><td style="padding:14px 28px;border-radius:{{ look.button_radius }};{% if look.button_outline %}border:2px solid {{ fill }};{% else %}background-color:{{ fill }};{% endif %}">
+<a href="{{ url }}" style="display:inline-block;font-family:{{ look.body_font }};font-size:16px;font-weight:700;line-height:20px;text-decoration:none;border-radius:{{ look.button_radius }};color:{{ look.heading_on(look.background) if look.button_outline else text_colour }};{% if look.button_uppercase %}text-transform:uppercase;letter-spacing:.05em;{% endif %}">{{ t(label) }}</a>
+</td></tr>
+</table>
+{%- endmacro %}

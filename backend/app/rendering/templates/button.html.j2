@@ -1,0 +1,2 @@
+{% from '_button.html.j2' import button with context %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:16px 32px;">{{ button(look, f.label, link(f.url), look.colour(f.colour, 'button_background')) }}</td></tr></table>

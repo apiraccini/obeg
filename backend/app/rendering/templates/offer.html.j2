@@ -1,0 +1,12 @@
+{% set bg = look.colour(f.background, 'accent') %}
+{% set ink = look.text_on(bg) %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:16px 32px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:{{ bg }};border-radius:8px;{% if not look.stands_out(bg) %}border:2px solid {{ ink }};{% endif %}">
+<tr><td align="center" style="padding:32px 24px;font-family:{{ look.body_font }};color:{{ ink }};">
+<h2 style="margin:0;font-family:{{ look.heading_font }};font-size:22px;line-height:28px;color:{{ ink }};">{{ t(f.headline) }}</h2>
+<p style="margin:8px 0 0;font-family:{{ look.heading_font }};font-size:40px;line-height:46px;font-weight:800;color:{{ ink }};">{{ t(f.discount_text) }}</p>
+{% if f.code %}<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:16px auto 0;"><tr><td style="padding:8px 20px;border:2px dashed {{ ink }};font-size:18px;font-weight:700;letter-spacing:.1em;color:{{ ink }};">{{ t(f.code) }}</td></tr></table>{% endif %}
+{% if f.expiry %}<p style="margin:12px 0 0;font-size:13px;">{{ t(f.expiry) }}</p>{% endif %}
+</td></tr>
+</table>
+</td></tr></table>

@@ -1,0 +1,11 @@
+{% from '_button.html.j2' import button with context %}
+{% set bg = look.colour(f.background, 'background') %}
+{% set image = look.images.get(f.image_id) if f.image_id else none %}
+{% if image %}<img src="{{ image.url }}" alt="{{ image.alt_text }}" width="600" style="display:block;width:100%;height:auto;border:0;">{% endif %}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:{{ bg }};">
+<tr><td align="center" style="padding:40px 32px;">
+<h1 style="margin:0;font-family:{{ look.heading_font }};font-size:34px;line-height:40px;font-weight:800;color:{{ look.heading_on(bg) }};">{{ t(f.headline) }}</h1>
+{% if f.subheading %}<p style="margin:12px 0 0;font-family:{{ look.body_font }};font-size:17px;line-height:26px;color:{{ look.text_on(bg) }};">{{ t(f.subheading) }}</p>{% endif %}
+{% if f.button_label %}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding-top:24px;">{{ button(look, f.button_label, link(f.button_url), look.button_fill_on(bg)) }}</td></tr></table>{% endif %}
+</td></tr>
+</table>

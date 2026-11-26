@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="{{ look.language }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<title>{{ subject }}</title>
+{% if preview %}
+<style>
+  [data-section-id] { outline: 2px solid transparent; outline-offset: -2px; transition: outline-color .15s; cursor: pointer; }
+  [data-section-id]:hover { outline-color: rgba(99, 102, 241, .5); }
+  [data-section-id].obeg-streaming { outline: 2px dashed rgba(99, 102, 241, .9); }
+  [data-section-id].obeg-selected { outline: 2px solid rgba(99, 102, 241, .9); }
+</style>
+{% endif %}
+</head>
+<body style="margin:0;padding:0;background-color:{{ look.background }};">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">{{ preheader }}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:{{ look.background }};">
+<tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background-color:{{ look.background }};">
+<tbody>
+<tr><td align="center" style="padding:8px 32px 24px;">
+{% set brand_mark %}
+{% if look.logo %}<img src="{{ look.logo.url }}" alt="{{ look.logo.alt_text or look.brand_name }}" height="48" style="display:block;height:48px;width:auto;max-width:240px;border:0;">{% else %}<span style="font-family:{{ look.heading_font }};font-size:24px;font-weight:700;color:{{ look.heading_on(look.background) }};">{{ look.brand_name }}</span>{% endif %}
+{% endset %}
+{% if look.website_url %}<a href="{{ look.website_url }}" style="text-decoration:none;">{{ brand_mark }}</a>{% else %}{{ brand_mark }}{% endif %}
+</td></tr>
+</tbody>
+<tbody{% if preview %} id="obeg-sections"{% endif %}>
+{{ sections }}
+</tbody>
+<tbody>
+<tr><td style="padding:32px 32px 8px;border-top:1px solid {{ line }};font-family:{{ look.body_font }};font-size:12px;line-height:18px;color:{{ look.text }};text-align:center;">
+{% if look.company_name or look.postal_address %}<p style="margin:0 0 8px;">{{ [look.company_name, look.postal_address] | select | join(' · ') }}</p>{% endif %}
+{% if look.social_links %}<p style="margin:0 0 8px;">{% for url in look.social_links %}<a href="{{ url }}" style="color:{{ look.text }};">{{ url | social_name }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+<p style="margin:0;">You are receiving this email from {{ look.brand_name }}. <a href="{{ '{{unsubscribe_url}}' }}" style="color:{{ look.text }};">Unsubscribe</a></p>
+</td></tr>
+</tbody>
+</table>
+</td></tr>
+</table>
+</body>
+</html>
