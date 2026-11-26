@@ -1,4 +1,3 @@
-# Vendored skills stay byte-identical to skills-lock.json.
 exclude: ^\.claude/skills/
 
 repos:
@@ -9,11 +8,11 @@ repos:
       - id: check-yaml
       - id: check-toml
       - id: check-json
-        exclude: tsconfig.*\.json$  # JSONC, checked by Biome
+        exclude: tsconfig.*\.json$
       - id: check-added-large-files
+        exclude: ^docs/diagrams/
       - id: detect-private-key
 
-  # Local hooks run the project's pinned tools (uv.lock / bun.lock).
   - repo: local
     hooks:
       - id: ruff-check

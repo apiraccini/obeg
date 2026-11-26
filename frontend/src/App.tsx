@@ -1,22 +1,22 @@
-import { useEffect, useState } from 'react'
-
-type Health = { status: string }
+import { Setup } from './setup/Setup'
+import { ThemeToggle } from './ThemeToggle'
 
 function App() {
-  const [status, setStatus] = useState('loading…')
-
-  useEffect(() => {
-    fetch('/api/health')
-      .then((res) => res.json() as Promise<Health>)
-      .then((data) => setStatus(data.status))
-      .catch(() => setStatus('backend unreachable'))
-  }, [])
-
   return (
-    <main>
-      <h1>obeg</h1>
-      <p>Backend: {status}</p>
-    </main>
+    <>
+      <header className="app-header">
+        <span className="wordmark">obeg</span>
+        <nav aria-label="Screens">
+          <span className="tab active" aria-current="page">
+            Setup
+          </span>
+        </nav>
+        <ThemeToggle />
+      </header>
+      <main>
+        <Setup />
+      </main>
+    </>
   )
 }
 
