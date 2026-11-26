@@ -7,9 +7,11 @@ from pydantic import BaseModel
 
 from app.api.brands import router as brands_router
 from app.api.costs import router as costs_router
+from app.api.sessions import router as sessions_router
 from app.config import get_brands, get_cost_log, get_sessions, get_settings
 from app.learning.extraction import extraction_agent
 from app.readers.document import UPLOAD_SUFFIXES
+from app.studio.agent import studio_agent
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s %(name)s %(levelname)s %(message)s')
 
@@ -49,7 +51,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     get_brands()  # fail at startup if data/ is not writable
     get_cost_log()
     get_sessions()
-    async with extraction_agent:
+    async with extraction_agent, studio_agent:
         yield
 
 
@@ -57,4 +59,5 @@ app = FastAPI(title='obeg', lifespan=lifespan)
 app.include_router(router)
 app.include_router(brands_router)
 app.include_router(costs_router)
+app.include_router(sessions_router)
 app.frontend('/', directory=get_settings().frontend_dir)
