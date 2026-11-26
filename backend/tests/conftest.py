@@ -1,4 +1,5 @@
 import os
+import tempfile
 
-# Skip the built-frontend check in tests (same behaviour as `fastapi dev`).
-os.environ.setdefault('FASTAPI_ENV', 'development')
+os.environ.setdefault('FASTAPI_ENV', 'development')  # no built frontend needed, as `fastapi dev`
+os.environ['OBEG_DATA_DIR'] = tempfile.mkdtemp(prefix='obeg-tests-')

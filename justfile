@@ -2,9 +2,10 @@
 default:
     @just --list
 
-# Install dependencies and git hooks
+# Install dependencies, Chrome headless shell (skipped if present) and git hooks
 setup:
     cd backend && uv sync
+    scripts/install-chrome.sh
     cd frontend && bun install
     prek install
 
@@ -23,12 +24,13 @@ check:
     cd backend && uv run ruff check . && uv run ruff format --check . && uv run ty check
     cd frontend && bun run check
 
-# Run all tests
+# Run all tests, failing under the coverage floor in backend/pyproject.toml
 test:
-    cd backend && uv run pytest -q
+    cd backend && uv run pytest -q --cov
 
 # Build and start the app in Docker (http://localhost:8000)
 up:
+    mkdir -p data
     docker compose up --build -d
 
 # Stop the app

@@ -3,13 +3,17 @@ name = "obeg-backend"
 version = "0.1.0"
 requires-python = ">=3.14"
 dependencies = [
+    "beautifulsoup4>=4.15.0",
     "fastapi[standard]>=0.165.0",
+    "httpx>=0.28.1",
+    "liteparse>=2.21.2",
     "pydantic-ai-slim[openrouter]>=2.74.0",
 ]
 
 [dependency-groups]
 dev = [
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.17.6",
     "ty>=0.0.109",
 ]
@@ -29,3 +33,12 @@ quote-style = "single"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 filterwarnings = ["ignore:Frontend directory .* does not exist"]
+
+[tool.coverage.run]
+branch = true
+source = ["app"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = true

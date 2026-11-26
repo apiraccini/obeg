@@ -6,10 +6,16 @@ __pycache__/
 .venv/
 .ruff_cache/
 .pytest_cache/
+.coverage
 
 # frontend
 node_modules/
 dist/
 
-# runtime data
+# runtime data and the Chrome download
 data/
+backend/.chrome/
+
+# archify working files (candidates, receipts with local paths)
+.archify/
+docs/diagrams/*.json
