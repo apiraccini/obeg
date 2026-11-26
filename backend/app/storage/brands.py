@@ -1,19 +1,12 @@
 import uuid
 from pathlib import Path
-from typing import Protocol
 
 from app.domain.brand import Brand
 
 
-class BrandRepository(Protocol):
-    def get(self, brand_id: str) -> Brand | None: ...
-
-    def all(self) -> list[Brand]: ...
-
-    def save(self, brand: Brand) -> None: ...
-
-
 class JsonBrandRepository:
+    """One JSON file per Brand in `root`."""
+
     def __init__(self, root: Path) -> None:
         self.root = root
         self.root.mkdir(parents=True, exist_ok=True)

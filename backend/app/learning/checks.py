@@ -2,6 +2,8 @@ import re
 
 import httpx
 
+from app.config import get_settings
+from app.domain.colour import contrast
 from app.domain.design_system import ColourRole, DesignSystem
 from app.readers.base import USER_AGENT
 
@@ -13,17 +15,6 @@ CONTRAST_PAIRS: list[tuple[ColourRole, ColourRole, float]] = [
     ('text', 'background', 4.5),
     ('button_text', 'button_background', 3.0),
 ]
-
-
-def luminance(hex_colour: str) -> float:
-    channels = [int(hex_colour[i : i + 2], 16) / 255 for i in (1, 3, 5)]
-    r, g, b = (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels)
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b
-
-
-def contrast(a: str, b: str) -> float:
-    light, dark = sorted((luminance(a), luminance(b)), reverse=True)
-    return (light + 0.05) / (dark + 0.05)
 
 
 def contrast_problems(before: DesignSystem, after: DesignSystem) -> list[str]:
@@ -49,7 +40,11 @@ async def loads_as_image(url: str, client: httpx.AsyncClient) -> bool:
     """Some CDNs serve images as a generic binary type; the file extension decides then."""
     try:
         async with client.stream(
-            'GET', url, headers={'User-Agent': USER_AGENT}, follow_redirects=True, timeout=10
+            'GET',
+            url,
+            headers={'User-Agent': USER_AGENT},
+            follow_redirects=True,
+            timeout=get_settings().image_check_timeout_seconds,
         ) as response:
             content_type = response.headers.get('content-type', '').split(';')[0].strip()
             is_image = content_type.startswith('image/') or (

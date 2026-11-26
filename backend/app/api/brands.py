@@ -9,22 +9,20 @@ from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile, status
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, StringConstraints
 
-from app.config import get_repository
+from app.api.deps import BrandsDep, CostLogDep
+from app.config import get_settings
 from app.domain.brand import Brand
 from app.learning.service import LearningBusyError, NewSource, is_learning, learn
 from app.readers.base import ReadError
-from app.readers.document import MAX_FILE_BYTES, check_upload
+from app.readers.document import check_upload
 from app.readers.fetch import normalise_url
-from app.storage.brands import BrandRepository
 
-MAX_FILES = 5
 BUSY = 'This Brand is already learning.'
 
 log = logging.getLogger('obeg.api')
 
 router = APIRouter(prefix='/api/brands', tags=['brands'])
 
-RepositoryDep = Annotated[BrandRepository, Depends(get_repository)]
 
 _create_lock = threading.Lock()
 
@@ -34,12 +32,12 @@ class NewBrand(BaseModel):
 
 
 @router.get('')
-def list_brands(repo: RepositoryDep) -> list[Brand]:
+def list_brands(repo: BrandsDep) -> list[Brand]:
     return repo.all()
 
 
 @router.post('', status_code=status.HTTP_201_CREATED)
-def create_brand(new: NewBrand, repo: RepositoryDep) -> Brand:
+def create_brand(new: NewBrand, repo: BrandsDep) -> Brand:
     base = re.sub(r'[^a-z0-9]+', '-', new.name.lower()).strip('-') or 'brand'
     with _create_lock:
         brand_id, n = base, 1
@@ -51,7 +49,7 @@ def create_brand(new: NewBrand, repo: RepositoryDep) -> Brand:
     return brand
 
 
-def get_brand(brand_id: str, repo: RepositoryDep) -> Brand:
+def get_brand(brand_id: str, repo: BrandsDep) -> Brand:
     brand = repo.get(brand_id)
     if brand is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, f'No Brand "{brand_id}".')
@@ -76,8 +74,9 @@ async def new_sources(
     if is_learning(brand.id):
         raise HTTPException(status.HTTP_409_CONFLICT, BUSY)
     files = files or []
-    if len(files) > MAX_FILES:
-        raise HTTPException(unprocessable, f'Up to {MAX_FILES} files.')
+    settings = get_settings()
+    if len(files) > settings.max_files:
+        raise HTTPException(unprocessable, f'Up to {settings.max_files} files.')
     names = [upload.filename or 'upload' for upload in files]
     if len(set(names)) < len(names):
         raise HTTPException(unprocessable, 'Two files have the same name.')
@@ -89,7 +88,7 @@ async def new_sources(
         sources = [NewSource(kind='website', ref=normalise_url(url))] if url and url.strip() else []
         for upload, name in zip(files, names, strict=True):
             kind = 'brand_guideline' if name in guideline_names else 'document'
-            data = await upload.read(MAX_FILE_BYTES + 1)
+            data = await upload.read(settings.max_file_bytes + 1)
             check_upload(name, data)
             sources.append(NewSource(kind=kind, ref=name, data=data))
     except ReadError as e:
@@ -102,16 +101,17 @@ async def new_sources(
 @router.post(
     '/{brand_id}/learn',
     response_class=EventSourceResponse,
-    max_body_size=MAX_FILES * MAX_FILE_BYTES + 1_000_000,
+    max_body_size=get_settings().max_files * get_settings().max_file_bytes + 1_000_000,
 )
 async def learn_brand(
     brand_id: str,
     sources: Annotated[list[NewSource], Depends(new_sources)],
-    repo: RepositoryDep,
+    repo: BrandsDep,
+    costs: CostLogDep,
 ) -> AsyncIterable[ServerSentEvent]:
     """One SSE event per Learning event, named by its `type`; failures become `error` events."""
     try:
-        async for event in learn(brand_id, sources, repo):
+        async for event in learn(brand_id, sources, repo, costs):
             yield ServerSentEvent(data=event, event=event.type)
     except LearningBusyError:
         yield ServerSentEvent(data={'message': BUSY}, event='error')

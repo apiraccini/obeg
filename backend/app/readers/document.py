@@ -8,25 +8,19 @@ from pathlib import Path
 from bs4 import BeautifulSoup, Doctype, UnicodeDammit
 from liteparse import LiteParse, ParseError, ParseResult, ParseTimeoutError
 
+from app.config import get_settings
 from app.readers.base import ReadError
 from app.readers.browser import render_page
 from app.readers.page import ParsedPage, parse_page
 from app.readers.styles import MAX_COLOURS, MAX_FONTS, StyleHints, extract_style_hints
 
-MAX_FILE_BYTES = 20_000_000
-MAX_IMAGE_BYTES = 10_000_000
-MAX_HTML_BYTES = 500_000
-MAX_PAGES = 20
 MAX_TEXT_CHARS = 30_000
-DPI = 100
-MAX_SCREENSHOT_SIDE = 2000
-TIMEOUT_SECONDS = 120
-EMAIL_WINDOW = (800, 3000)
 
 PDF_SUFFIXES = {'.pdf'}
 IMAGE_SUFFIXES = {'.png', '.jpg', '.jpeg', '.webp'}
 OFFICE_SUFFIXES = {'.docx', '.pptx', '.odt', '.odp'}
 HTML_SUFFIXES = {'.html', '.htm'}
+UPLOAD_SUFFIXES = PDF_SUFFIXES | IMAGE_SUFFIXES | OFFICE_SUFFIXES | HTML_SUFFIXES
 SUPPORTED = 'a PDF, an image (PNG, JPEG, WebP), a Word or PowerPoint file, or an HTML email'
 
 ACTIVE_TAGS = ['script', 'iframe', 'frame', 'object', 'embed', 'base']
@@ -52,15 +46,12 @@ class DocumentReading:
 
 
 def check_upload(name: str, data: bytes) -> None:
-    if (
-        Path(name).suffix.lower()
-        not in PDF_SUFFIXES | IMAGE_SUFFIXES | OFFICE_SUFFIXES | HTML_SUFFIXES
-    ):
+    if Path(name).suffix.lower() not in UPLOAD_SUFFIXES:
         raise ReadError(f'"{name}" is not a supported document; upload {SUPPORTED}.')
     if not data:
         raise ReadError(f'"{name}" is empty.')
-    if len(data) > MAX_FILE_BYTES:
-        raise ReadError(f'"{name}" is too large to read (over {MAX_FILE_BYTES // 1_000_000} MB).')
+    if len(data) > (limit := get_settings().max_file_bytes):
+        raise ReadError(f'"{name}" is too large to read (over {limit // 1_000_000} MB).')
 
 
 async def read_document(name: str, data: bytes) -> DocumentReading:
@@ -77,8 +68,8 @@ def read_image(name: str, data: bytes) -> DocumentReading:
     """Sent as it is: LiteParse would resize it by its DPI metadata (ADR 0006)."""
     if image_media_type(data) is None:
         raise ReadError(f'"{name}" is not a PNG, JPEG or WebP image.')
-    if len(data) > MAX_IMAGE_BYTES:
-        raise ReadError(f'"{name}" is too large (images up to {MAX_IMAGE_BYTES // 1_000_000} MB).')
+    if len(data) > (limit := get_settings().max_image_bytes):
+        raise ReadError(f'"{name}" is too large (images up to {limit // 1_000_000} MB).')
     return DocumentReading(name=name, text='', screenshots=[data], styles=StyleHints())
 
 
@@ -98,12 +89,16 @@ def read_with_liteparse(name: str, suffix: str, data: bytes) -> DocumentReading:
     with tempfile.TemporaryDirectory(prefix='obeg-document-') as tmp:
         path = Path(tmp) / f'document{suffix}'  # never a path from the upload's name
         path.write_bytes(data)
-        dpi = screenshot_dpi(parse(name, path, dpi=None)) if suffix in PDF_SUFFIXES else DPI
+        dpi = (
+            screenshot_dpi(parse(name, path, dpi=None))
+            if suffix in PDF_SUFFIXES
+            else get_settings().document_dpi
+        )
         result = parse(name, path, dpi=dpi)
 
     warnings = []
-    if result.total_pages > MAX_PAGES:
-        warnings.append(f'Only the first {MAX_PAGES} of {result.total_pages} pages were read.')
+    if result.total_pages > (max_pages := get_settings().document_max_pages):
+        warnings.append(f'Only the first {max_pages} of {result.total_pages} pages were read.')
     text = clean_markdown(result.text)
     if len(text) > MAX_TEXT_CHARS:
         warnings.append(f'Only the first {MAX_TEXT_CHARS:,} characters of text were read.')
@@ -118,10 +113,13 @@ def read_with_liteparse(name: str, suffix: str, data: bytes) -> DocumentReading:
 
 def screenshot_dpi(probe: ParseResult) -> float:
     largest = max((max(page.width, page.height) for page in probe.pages), default=0)
-    return min(DPI, 72 * MAX_SCREENSHOT_SIDE / largest) if largest else DPI
+    settings = get_settings()
+    dpi = settings.document_dpi
+    return min(dpi, 72 * settings.document_max_screenshot_side / largest) if largest else dpi
 
 
 def parse(name: str, path: Path, dpi: float | None) -> ParseResult:
+    settings = get_settings()
     try:
         with LiteParse(
             ocr_enabled=False,
@@ -130,15 +128,16 @@ def parse(name: str, path: Path, dpi: float | None) -> ParseResult:
             keep_headers_footers=True,
             extract_screenshots=dpi is not None,
             extract_text_metadata=True,
-            dpi=dpi or DPI,
-            max_pages=MAX_PAGES,
+            dpi=dpi or settings.document_dpi,
+            max_pages=settings.document_max_pages,
             pool_size=1,
-            parse_timeout=TIMEOUT_SECONDS,
+            parse_timeout=settings.document_timeout_seconds,
             quiet=True,
         ) as parser:
             return parser.parse(path)
     except ParseTimeoutError as e:
-        raise ReadError(f'Reading "{name}" took more than {TIMEOUT_SECONDS} s.') from e
+        seconds = settings.document_timeout_seconds
+        raise ReadError(f'Reading "{name}" took more than {seconds:g} s.') from e
     except ParseError as e:
         detail = str(e).lower()
         if 'libreoffice is not installed' in detail:
@@ -184,8 +183,8 @@ def argb_to_hex(argb: str) -> str | None:
 
 
 async def read_email(name: str, data: bytes) -> DocumentReading:
-    if len(data) > MAX_HTML_BYTES:
-        raise ReadError(f'"{name}" is too large for an email (over {MAX_HTML_BYTES // 1000} KB).')
+    if len(data) > (limit := get_settings().max_html_bytes):
+        raise ReadError(f'"{name}" is too large for an email (over {limit // 1000} KB).')
     page, safe_html = await asyncio.to_thread(parse_email, data)
     if not page.text:
         raise ReadError(f'"{name}" has no readable text; is it an HTML email?')
@@ -195,7 +194,8 @@ async def read_email(name: str, data: bytes) -> DocumentReading:
         path = Path(tmp) / 'email.html'
         path.write_text(safe_html, encoding='utf-8')
         try:
-            screenshots.append((await render_page(path.as_uri(), window=EMAIL_WINDOW)).screenshot)
+            window = get_settings().email_source_window
+            screenshots.append((await render_page(path.as_uri(), window)).screenshot)
         except ReadError:
             warnings.append(f'"{name}" could not be rendered; it was read without a screenshot.')
 

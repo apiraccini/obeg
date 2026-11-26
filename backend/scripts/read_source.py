@@ -12,13 +12,14 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from app.config import get_settings
 from app.readers.base import ReadError
 from app.readers.document import DocumentReading, read_document
 from app.readers.page import ParsedPage
 from app.readers.styles import StyleHints
 from app.readers.website import WebsiteReading, read_website
 
-OUT_DIR = Path(__file__).parents[2] / 'data' / 'samples'
+OUT_DIR = get_settings().data_dir / 'samples'
 
 
 def page_lines(page: ParsedPage) -> list[str]:

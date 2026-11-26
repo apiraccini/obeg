@@ -1,7 +1,8 @@
 import httpx
 import pytest
 
-from app.learning.checks import contrast, contrast_problems, loads_as_image
+from app.domain.colour import contrast
+from app.learning.checks import contrast_problems, loads_as_image
 from app.learning.merge import merge
 from tests.helpers import NOW, colour, extraction, new_brand
 

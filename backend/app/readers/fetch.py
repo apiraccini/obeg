@@ -3,9 +3,9 @@ from dataclasses import dataclass
 
 import httpx
 
+from app.config import get_settings
 from app.readers.base import USER_AGENT, ReadError
 
-TIMEOUT_SECONDS = 15
 MAX_PAGE_BYTES = 5_000_000
 MAX_STYLESHEETS = 5
 MAX_STYLESHEET_BYTES = 500_000
@@ -60,7 +60,7 @@ async def fetch_page(url: str, client: httpx.AsyncClient) -> FetchedPage:
             url,
             headers={'User-Agent': USER_AGENT, 'Accept': 'text/html,*/*;q=0.8'},
             follow_redirects=True,
-            timeout=TIMEOUT_SECONDS,
+            timeout=get_settings().fetch_timeout_seconds,
         ) as response:
             if response.status_code >= 400:
                 raise ReadError(f'The website answered with error {response.status_code}.')
@@ -72,7 +72,8 @@ async def fetch_page(url: str, client: httpx.AsyncClient) -> FetchedPage:
     except TooLargeError as e:
         raise ReadError(f'The page is over {MAX_PAGE_BYTES // 1_000_000} MB.') from e
     except httpx.TimeoutException as e:
-        raise ReadError(f'The website took more than {TIMEOUT_SECONDS} s to answer.') from e
+        seconds = get_settings().fetch_timeout_seconds
+        raise ReadError(f'The website took more than {seconds:g} s to answer.') from e
     except httpx.TooManyRedirects as e:
         raise ReadError('The website redirects in a loop.') from e
     except httpx.HTTPError as e:
@@ -93,7 +94,7 @@ async def fetch_stylesheet(url: str, client: httpx.AsyncClient) -> str | None:
             url,
             headers={'User-Agent': USER_AGENT},
             follow_redirects=True,
-            timeout=TIMEOUT_SECONDS,
+            timeout=get_settings().fetch_timeout_seconds,
         ) as response:
             if response.status_code >= 400:
                 return None

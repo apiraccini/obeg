@@ -12,11 +12,11 @@ from typing import Any, cast
 import pytest
 from liteparse import ParseError, ParseResult, ParseTimeoutError
 
+from app.config import Settings, get_settings
 from app.readers import document
 from app.readers.base import ReadError
 from app.readers.browser import RenderedPage, render_page
 from app.readers.document import (
-    EMAIL_WINDOW,
     argb_to_hex,
     clean_markdown,
     font_family,
@@ -83,16 +83,16 @@ async def test_pdf_gives_markdown_page_screenshots_and_style_hints() -> None:
 
 
 @pytest.mark.parametrize(
-    ('limit', 'value', 'warning'),
+    ('owner', 'limit', 'value', 'warning'),
     [
-        ('MAX_PAGES', 2, 'Only the first 2 of 3 pages were read.'),
-        ('MAX_TEXT_CHARS', 40, 'Only the first 40 characters of text were read.'),
+        (get_settings(), 'document_max_pages', 2, 'Only the first 2 of 3 pages were read.'),
+        (document, 'MAX_TEXT_CHARS', 40, 'Only the first 40 characters of text were read.'),
     ],
 )
 async def test_documents_past_a_limit_are_cut_with_a_warning(
-    monkeypatch: pytest.MonkeyPatch, limit: str, value: int, warning: str
+    monkeypatch: pytest.MonkeyPatch, owner: object, limit: str, value: int, warning: str
 ) -> None:
-    monkeypatch.setattr(document, limit, value)
+    monkeypatch.setattr(owner, limit, value)
     reading = await read_fixture('guideline.pdf')
     assert reading.warnings == [warning]
     assert '## Voice' not in reading.text
@@ -115,7 +115,7 @@ async def test_an_image_is_kept_as_it_is() -> None:
 
 
 async def test_email_text_styles_and_sandboxed_screenshot(
-    rendered: list[tuple[str, tuple[int, int]]],
+    rendered: list[tuple[str, tuple[int, int]]], settings: Settings
 ) -> None:
     reading = await read_fixture('email.html')
     assert reading.text.splitlines()[:3] == [
@@ -126,7 +126,7 @@ async def test_email_text_styles_and_sandboxed_screenshot(
     assert 'Caffè Lento S.r.l. · Via Roma 1, Bologna ·' in reading.text
     assert reading.screenshots == [b'png']
     [(written, window)] = rendered
-    assert window == EMAIL_WINDOW
+    assert window == settings.email_source_window
     assert written.startswith('<!DOCTYPE html>')
     head = written[written.index('<head>') : written.index('</head>')]
     assert 'Content-Security-Policy' in head
@@ -162,11 +162,15 @@ async def test_an_undeclared_western_email_is_decoded(
     [
         ('brand.xlsx', b'x', 'not a supported document'),
         ('brand.pdf', b'', 'is empty'),
-        ('brand.pdf', b'x' * (document.MAX_FILE_BYTES + 1), 'over 20 MB'),
+        ('brand.pdf', b'x' * 20_000_001, 'over 20 MB'),
         ('brand.pdf', b'%PDF-1.4 broken', 'Could not read "brand.pdf"'),
         ('notes.docx', b'not a zip', 'not a real DOCX file'),
         ('logo.png', b'GIF89a', 'not a PNG, JPEG or WebP image'),
-        ('logo.png', b'\x89PNG\r\n\x1a\n' + b'x' * document.MAX_IMAGE_BYTES, 'images up to 10 MB'),
+        (
+            'logo.png',
+            b'\x89PNG\r\n\x1a\n' + b'x' * 10_000_000,
+            'images up to 10 MB',
+        ),
         ('big.html', b'<p>x</p>' * 70_000, 'too large for an email'),
         ('blank.html', b'<html><body> </body></html>', 'no readable text'),
     ],
@@ -250,7 +254,7 @@ def test_clean_markdown_drops_empty_blocks(markdown: str, cleaned: str) -> None:
     assert clean_markdown(markdown) == cleaned
 
 
-@pytest.mark.parametrize(('side', 'dpi'), [(842, document.DPI), (14400, 10), (0, document.DPI)])
+@pytest.mark.parametrize(('side', 'dpi'), [(842, 100), (14400, 10), (0, 100)])
 def test_huge_pages_render_at_a_lower_dpi(side: float, dpi: float) -> None:
     pages = [SimpleNamespace(width=side, height=side / 2)] if side else []
     assert screenshot_dpi(cast(ParseResult, SimpleNamespace(pages=pages))) == dpi

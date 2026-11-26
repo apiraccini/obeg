@@ -10,7 +10,7 @@ from typing import Annotated, Literal
 
 import httpx
 from pydantic import BaseModel, Field
-from pydantic_ai import ModelMessage, ModelResponse, capture_run_messages
+from pydantic_ai import capture_run_messages
 from pydantic_ai.exceptions import (
     AgentRunError,
     ModelAPIError,
@@ -20,14 +20,17 @@ from pydantic_ai.exceptions import (
     UserError,
 )
 
+from app.config import get_settings
 from app.domain.brand import Brand, BrandSource
+from app.domain.cost import Cost, CostEntry
 from app.domain.design_system import SourceKind, sourced_values
 from app.learning.extraction import extract
 from app.learning.merge import RANK
 from app.readers.base import ReadError
 from app.readers.document import DocumentReading, read_document
 from app.readers.website import WebsiteReading, read_website
-from app.storage.brands import BrandRepository
+from app.storage.brands import JsonBrandRepository
+from app.storage.costs import CostLog
 
 log = logging.getLogger('obeg.learning')
 
@@ -39,19 +42,6 @@ class NewSource:
     """The website URL, or the uploaded file's name."""
     data: bytes | None = None
     """The uploaded file; None for a website."""
-
-
-class Usage(BaseModel):
-    input_tokens: int = 0
-    output_tokens: int = 0
-    cost_usd: float = 0.0
-
-    def __add__(self, other: Usage) -> Usage:
-        return Usage(
-            input_tokens=self.input_tokens + other.input_tokens,
-            output_tokens=self.output_tokens + other.output_tokens,
-            cost_usd=self.cost_usd + other.cost_usd,
-        )
 
 
 class SourceStarted(BaseModel):
@@ -74,15 +64,14 @@ class SourceLearned(BaseModel):
     notes: str
     warnings: list[str]
     changed: list[str]
-    usage: Usage
-    seconds: float
+    cost: Cost
 
 
 class SourceFailed(BaseModel):
     type: Literal['source_failed'] = 'source_failed'
     ref: str
     error: str
-    usage: Usage
+    cost: Cost
 
 
 class Done(BaseModel):
@@ -90,7 +79,7 @@ class Done(BaseModel):
     brand: Brand
     learned: int
     failed: int
-    usage: Usage
+    cost: Cost
 
 
 type LearningEvent = Annotated[
@@ -111,7 +100,7 @@ def is_learning(brand_id: str) -> bool:
 
 
 async def learn(
-    brand_id: str, sources: list[NewSource], repo: BrandRepository
+    brand_id: str, sources: list[NewSource], repo: JsonBrandRepository, costs: CostLog
 ) -> AsyncGenerator[LearningEvent]:
     """Raises `KeyError` for an unknown Brand and `LearningBusyError` if it is learning."""
     load(repo, brand_id)
@@ -119,23 +108,28 @@ async def learn(
         raise LearningBusyError(brand_id)
     async with _locks.setdefault(brand_id, asyncio.Lock()), httpx.AsyncClient() as http:
         ordered = sorted(sources, key=lambda s: RANK[s.kind])
-        total, learned, failed = Usage(), 0, 0
+        total, learned, failed = Cost(), 0, 0
         for index, source in enumerate(ordered, 1):
             yield SourceStarted(ref=source.ref, kind=source.kind, index=index, total=len(ordered))
-            async for event in learn_source(brand_id, source, repo, http):
+            async for event in learn_source(brand_id, source, repo, costs, http):
                 if isinstance(event, SourceLearned | SourceFailed):
-                    total += event.usage
+                    total += event.cost
                     learned += isinstance(event, SourceLearned)
                     failed += isinstance(event, SourceFailed)
                 yield event
         log.info('learned brand=%s learned=%s failed=%s %s', brand_id, learned, failed, total)
-        yield Done(brand=load(repo, brand_id), usage=total, learned=learned, failed=failed)
+        yield Done(brand=load(repo, brand_id), cost=total, learned=learned, failed=failed)
 
 
 async def learn_source(
-    brand_id: str, source: NewSource, repo: BrandRepository, http: httpx.AsyncClient
+    brand_id: str,
+    source: NewSource,
+    repo: JsonBrandRepository,
+    costs: CostLog,
+    http: httpx.AsyncClient,
 ) -> AsyncGenerator[Step | SourceLearned | SourceFailed]:
-    """Saves the Brand before the outcome event, so a client leaving on it keeps the result."""
+    """Logs the cost, then saves the Brand, before the outcome event, so a client leaving on it
+    keeps the result; a client leaving mid-source still logs what the model cost."""
     start = time.perf_counter()
     now = datetime.now(UTC)
     brand = load(repo, brand_id)
@@ -153,16 +147,22 @@ async def learn_source(
                 log.warning('source failed ref=%s: %r', source.ref, e)
             else:
                 log.exception('source failed ref=%s', source.ref)
+            cost = Cost.of(messages, time.perf_counter() - start)
+            costs.append(cost_entry(brand_id, source, now, 'failed', cost))
             record = BrandSource(
                 kind=source.kind, ref=source.ref, learned_at=now, status='failed', error=error
             )
             repo.save(with_source(brand, record))
-            yield SourceFailed(ref=source.ref, error=error, usage=spent(messages))
+            yield SourceFailed(ref=source.ref, error=error, cost=cost)
             return
+        except BaseException:
+            cost = Cost.of(messages, time.perf_counter() - start)
+            costs.append(cost_entry(brand_id, source, now, 'failed', cost))
+            raise
 
-    usage = spent(messages)
-    seconds = round(time.perf_counter() - start, 1)
-    log.info('source learned ref=%s seconds=%s %s', source.ref, seconds, usage)
+    cost = Cost.of(messages, time.perf_counter() - start)
+    log.info('source learned ref=%s %s', source.ref, cost)
+    costs.append(cost_entry(brand_id, source, now, 'learned', cost))
     record = BrandSource(kind=source.kind, ref=source.ref, learned_at=now, status='learned')
     repo.save(with_source(learned.brand, record))
     yield SourceLearned(
@@ -170,12 +170,11 @@ async def learn_source(
         notes=learned.notes,
         warnings=[*reading.warnings, *learned.warnings],
         changed=changed_values(brand, learned.brand),
-        usage=usage,
-        seconds=seconds,
+        cost=cost,
     )
 
 
-def load(repo: BrandRepository, brand_id: str) -> Brand:
+def load(repo: JsonBrandRepository, brand_id: str) -> Brand:
     if (brand := repo.get(brand_id)) is None:
         raise KeyError(brand_id)
     return brand
@@ -193,12 +192,21 @@ def reading_message(source: NewSource) -> str:
     return f'Reading "{source.ref}"…'
 
 
-def spent(messages: list[ModelMessage]) -> Usage:
-    responses = [m for m in messages if isinstance(m, ModelResponse)]
-    return Usage(
-        input_tokens=sum(r.usage.input_tokens for r in responses),
-        output_tokens=sum(r.usage.output_tokens for r in responses),
-        cost_usd=float(sum(r.usage.cost or 0 for r in responses)),
+def cost_entry(
+    brand_id: str,
+    source: NewSource,
+    now: datetime,
+    outcome: Literal['learned', 'failed'],
+    cost: Cost,
+) -> CostEntry:
+    return CostEntry(
+        at=now,
+        kind='source',
+        brand_id=brand_id,
+        ref=source.ref,
+        outcome=outcome,
+        model=get_settings().learning_model,
+        cost=cost,
     )
 
 

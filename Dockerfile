@@ -34,8 +34,8 @@ RUN uv sync --locked --no-dev --no-install-project
 COPY --from=chrome /chrome ./.chrome
 COPY backend/app ./app
 COPY --from=frontend /frontend/dist ./static
-ENV FRONTEND_DIR=/app/static PATH="/app/.venv/bin:$PATH" \
-    OBEG_DATA_DIR=/app/data CHROME_NO_SANDBOX=1 PYDANTIC_AI_NO_BANNER=1
+ENV OBEG_FRONTEND_DIR=/app/static PATH="/app/.venv/bin:$PATH" \
+    OBEG_DATA_DIR=/app/data OBEG_CHROME_NO_SANDBOX=1 PYDANTIC_AI_NO_BANNER=1
 USER obeg
 EXPOSE 8000
 CMD ["fastapi", "run", "--host", "0.0.0.0", "--port", "8000"]

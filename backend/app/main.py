@@ -6,14 +6,23 @@ from fastapi import APIRouter, FastAPI
 from pydantic import BaseModel
 
 from app.api.brands import router as brands_router
-from app.config import FRONTEND_DIR, get_repository
+from app.api.costs import router as costs_router
+from app.config import get_brands, get_cost_log, get_sessions, get_settings
 from app.learning.extraction import extraction_agent
+from app.readers.document import UPLOAD_SUFFIXES
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s %(name)s %(levelname)s %(message)s')
 
 
 class Health(BaseModel):
     status: str
+
+
+class PublicConfig(BaseModel):
+    max_files: int
+    max_file_bytes: int
+    upload_suffixes: list[str]
+    max_message_chars: int
 
 
 router = APIRouter(prefix='/api')
@@ -24,9 +33,22 @@ def health() -> Health:
     return Health(status='ok')
 
 
+@router.get('/config')
+def public_config() -> PublicConfig:
+    settings = get_settings()
+    return PublicConfig(
+        max_files=settings.max_files,
+        max_file_bytes=settings.max_file_bytes,
+        upload_suffixes=sorted(UPLOAD_SUFFIXES),
+        max_message_chars=settings.max_message_chars,
+    )
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
-    get_repository()  # fail at startup if data/ is not writable
+    get_brands()  # fail at startup if data/ is not writable
+    get_cost_log()
+    get_sessions()
     async with extraction_agent:
         yield
 
@@ -34,4 +56,5 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
 app = FastAPI(title='obeg', lifespan=lifespan)
 app.include_router(router)
 app.include_router(brands_router)
-app.frontend('/', directory=FRONTEND_DIR)
+app.include_router(costs_router)
+app.frontend('/', directory=get_settings().frontend_dir)

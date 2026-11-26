@@ -11,7 +11,7 @@ from pydantic_ai import Agent, BinaryContent, ModelRetry, RunContext, ToolOutput
 from pydantic_ai.capabilities import Caching
 from pydantic_ai.usage import UsageLimits
 
-from app.config import LEARNING_MODEL
+from app.config import get_settings
 from app.domain.brand import Brand, BrandImage
 from app.domain.design_system import SourceKind, sourced_values
 from app.learning.checks import contrast_problems, loads_as_image
@@ -22,7 +22,6 @@ from app.readers.page import ImageCandidate, ParsedPage
 from app.readers.styles import StyleHints
 from app.readers.website import WebsiteReading
 
-MAX_BRAND_IMAGES = 12
 REPORT_TOOL = 'report_brand'
 REPORT_DESCRIPTION = 'Report how the Brand looks and sounds in this source.'
 
@@ -83,7 +82,6 @@ extraction_agent = Agent(
     name='extraction_agent',
     deps_type=ExtractionDeps,
     instructions=INSTRUCTIONS,
-    retries={'output': 1},
     capabilities=[Caching()],
 )
 
@@ -111,12 +109,17 @@ async def extract(
         social_links = reading.page.social_links if reading.page else []
         deps = ExtractionDeps(brand, source, now, http, social_links=social_links)
         output = ToolOutput(apply_document, name=REPORT_TOOL, description=REPORT_DESCRIPTION)
+    settings = get_settings()
     result = await extraction_agent.run(
         source_prompt(reading, source, brand),
-        model=LEARNING_MODEL,
+        model=settings.learning_model,
+        retries={'output': settings.learning_output_retries},
         deps=deps,
         output_type=output,
-        usage_limits=UsageLimits(request_limit=3, output_tokens_limit=30_000),
+        usage_limits=UsageLimits(
+            request_limit=settings.learning_request_limit,
+            output_tokens_limit=settings.learning_output_tokens_limit,
+        ),
     )
     return result.output
 
@@ -160,7 +163,7 @@ def chosen_images(
 
     chosen = {
         choice.index: image(choice.index, choice.label, choice.alt_text)
-        for choice in extraction.images[:MAX_BRAND_IMAGES]
+        for choice in extraction.images[: get_settings().max_brand_images]
         if 0 <= choice.index < len(candidates)
     }
     logo_index, problems = extraction.logo_index, []

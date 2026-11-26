@@ -8,9 +8,10 @@ from pathlib import Path
 
 import pytest
 
+from app.config import Settings
 from app.readers import browser
 from app.readers.base import ReadError
-from app.readers.browser import WINDOW, chrome_path, render_page
+from app.readers.browser import chrome_path, render_page
 from tests.helpers import real_chrome
 
 pytestmark = pytest.mark.anyio
@@ -19,12 +20,12 @@ type FakeChrome = Callable[[str], None]
 
 
 @pytest.fixture
-def fake_chrome(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> FakeChrome:
+def fake_chrome(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, settings: Settings) -> FakeChrome:
     def install(script: str) -> None:
         path = tmp_path / 'chrome'
         path.write_text(f'#!/bin/sh\n{script}\n')
         path.chmod(0o755)
-        monkeypatch.setattr(browser, 'CHROME_PATH', str(path))
+        monkeypatch.setattr(settings, 'chrome_path', path)
 
     return install
 
@@ -49,10 +50,10 @@ async def wait_for_file(path: Path) -> str:
 
 
 def test_chrome_path_is_the_configured_one_else_the_newest_installed(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, settings: Settings
 ) -> None:
-    monkeypatch.setattr(browser, 'CHROME_PATH', None)
-    monkeypatch.setattr(browser, 'INSTALL_DIR', tmp_path)
+    monkeypatch.setattr(settings, 'chrome_path', None)
+    monkeypatch.setattr(settings, 'chrome_dir', tmp_path)
     with pytest.raises(ReadError, match='Chrome is not installed'):
         chrome_path()
     for version in ['158.0.1', '159.0.2']:
@@ -60,13 +61,17 @@ def test_chrome_path_is_the_configured_one_else_the_newest_installed(
         binary.parent.mkdir(parents=True)
         binary.touch()
     assert chrome_path().parts[-3] == '159.0.2'
-    monkeypatch.setattr(browser, 'CHROME_PATH', '/opt/chrome')
+    monkeypatch.setattr(settings, 'chrome_path', Path('/opt/chrome'))
     assert chrome_path() == Path('/opt/chrome')
 
 
 @pytest.mark.parametrize('no_sandbox', [True, False])
 async def test_a_loaded_page_gives_the_screenshot_and_dom(
-    fake_chrome: FakeChrome, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, no_sandbox: bool
+    fake_chrome: FakeChrome,
+    monkeypatch: pytest.MonkeyPatch,
+    settings: Settings,
+    tmp_path: Path,
+    no_sandbox: bool,
 ) -> None:
     args = tmp_path / 'args'
     fake_chrome(
@@ -74,7 +79,7 @@ async def test_a_loaded_page_gives_the_screenshot_and_dom(
         'for arg in "$@"; do case "$arg" in --screenshot=*) printf PNG > "${arg#*=}";; esac; done\n'
         'echo "<p>Built by JS</p>"'
     )
-    monkeypatch.setattr(browser, 'CHROME_NO_SANDBOX', no_sandbox)
+    monkeypatch.setattr(settings, 'chrome_no_sandbox', no_sandbox)
     rendered = await render_page('https://acme.test/', window=(800, 600))
     assert (rendered.screenshot, rendered.html.strip()) == (b'PNG', '<p>Built by JS</p>')
     given = args.read_text().split()
@@ -108,19 +113,19 @@ async def test_a_failed_load_says_why(fake_chrome: FakeChrome, script: str, reas
 
 
 async def test_a_chrome_that_cannot_start_is_a_read_error(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, settings: Settings
 ) -> None:
-    monkeypatch.setattr(browser, 'CHROME_PATH', '/nonexistent/chrome')
+    monkeypatch.setattr(settings, 'chrome_path', Path('/nonexistent/chrome'))
     with pytest.raises(ReadError, match='could not start'):
         await render_page('https://acme.test/')
 
 
 async def test_a_page_that_never_loads_is_killed_at_the_timeout(
-    fake_chrome: FakeChrome, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    fake_chrome: FakeChrome, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, settings: Settings
 ) -> None:
     pid_file = tmp_path / 'pid'
     fake_chrome(f'sleep 30 & echo $! > {pid_file}; wait')
-    monkeypatch.setattr(browser, 'TIMEOUT_SECONDS', 0.5)
+    monkeypatch.setattr(settings, 'chrome_timeout_seconds', 0.5)
     start = time.monotonic()
     with pytest.raises(ReadError, match=re.escape('did not load within 0.5 s')):
         await render_page('https://slow.test/')
@@ -140,7 +145,9 @@ async def test_a_cancelled_render_kills_chrome(fake_chrome: FakeChrome, tmp_path
 
 
 @real_chrome
-async def test_real_chrome_renders_the_window_and_the_dom_after_scripts(tmp_path: Path) -> None:
+async def test_real_chrome_renders_the_window_and_the_dom_after_scripts(
+    tmp_path: Path, settings: Settings
+) -> None:
     page = tmp_path / 'page.html'
     page.write_text(
         '<html><body><div id="app"></div>'
@@ -149,5 +156,5 @@ async def test_real_chrome_renders_the_window_and_the_dom_after_scripts(tmp_path
     )
     rendered = await render_page(page.as_uri())
     width, height = (int.from_bytes(rendered.screenshot[i : i + 4]) for i in (16, 20))
-    assert (width, height) == WINDOW
+    assert (width, height) == settings.website_window
     assert '<div id="app">Built by JS</div>' in rendered.html

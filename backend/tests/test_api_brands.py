@@ -12,7 +12,7 @@ from pydantic_ai import ModelMessage, ModelResponse, ToolCallPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from app.api import brands
-from app.config import get_repository
+from app.config import get_brands, get_cost_log
 from app.learning import service
 from app.learning.extraction import extraction_agent
 from app.learning.service import LearningBusyError, NewSource, is_learning
@@ -20,6 +20,7 @@ from app.main import app
 from app.readers.document import DocumentReading
 from app.readers.styles import StyleHints
 from app.storage.brands import JsonBrandRepository
+from app.storage.costs import CostLog
 from tests.helpers import colour, extraction_args
 
 PDF = ('guide.pdf', b'%PDF', 'application/pdf')
@@ -42,7 +43,8 @@ def client(repo: JsonBrandRepository, monkeypatch: pytest.MonkeyPatch) -> Iterat
         return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, args)])
 
     monkeypatch.setattr(service, 'read', read)
-    app.dependency_overrides[get_repository] = lambda: repo
+    app.dependency_overrides[get_brands] = lambda: repo
+    app.dependency_overrides[get_cost_log] = lambda: CostLog(repo.root / 'costs.jsonl')
     with extraction_agent.override(model=FunctionModel(respond)), TestClient(app) as client:
         client.post('/api/brands', json={'name': 'Acme'})
         yield client
@@ -102,6 +104,9 @@ def test_learn_streams_progress_and_saves(client: TestClient) -> None:
     assert done['brand']['design_system']['colours']['primary']['source'] == 'brand_guideline'
     saved = client.get('/api/brands/acme').json()
     assert [s['ref'] for s in saved['sources']] == [ref for ref, _ in started]
+    report = client.get('/api/costs', params={'brand_id': 'acme', 'kind': 'source'}).json()
+    assert [e['ref'] for e in report['entries']] == [ref for ref, _ in started]
+    assert report['total']['input_tokens'] == done['cost']['input_tokens'] > 0
 
 
 @pytest.mark.parametrize(

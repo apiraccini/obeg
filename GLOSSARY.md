@@ -50,8 +50,12 @@ _Avoid_: conversation, thread, chat
 The marketing email built during a Session, ready to send as HTML.
 _Avoid_: template, newsletter, campaign
 
+**Turn**:
+One user message in a Session and the agent's answer to it.
+_Avoid_: exchange, round
+
 **Revision**:
-One state of the Email, produced by a single user message in the Session; each follow-up builds on the previous Revision.
+One state of the Email, produced by a Turn that changed it; each follow-up builds on the previous Revision.
 _Avoid_: version, draft, edit
 
 **Section**:
@@ -61,6 +65,10 @@ _Avoid_: block, component, part
 **Rationale**:
 The short, user-facing explanation of why a Section looks or reads the way it does.
 _Avoid_: reasoning, explanation, thoughts
+
+**Cost**:
+The tokens, dollars and seconds one model-backed step took: learning one Brand source, or one Turn.
+_Avoid_: usage, spend, price
 
 ## Screens
 

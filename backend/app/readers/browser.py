@@ -7,12 +7,9 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-from app.config import CHROME_NO_SANDBOX, CHROME_PATH
+from app.config import get_settings
 from app.readers.base import USER_AGENT, ReadError
 
-INSTALL_DIR = Path(__file__).parents[2] / '.chrome'
-WINDOW = (1280, 2000)
-TIMEOUT_SECONDS = 30
 MAX_DOM_BYTES = 5_000_000
 
 
@@ -24,16 +21,20 @@ class RenderedPage:
 
 
 def chrome_path() -> Path:
-    if CHROME_PATH:
-        return Path(CHROME_PATH)
-    installed = sorted(INSTALL_DIR.glob('*/chrome-headless-shell-*/chrome-headless-shell'))
+    settings = get_settings()
+    if settings.chrome_path:
+        return settings.chrome_path
+    installed = sorted(settings.chrome_dir.glob('*/chrome-headless-shell-*/chrome-headless-shell'))
     if not installed:
         raise ReadError('Chrome is not installed; run `just setup`.')
     return installed[-1]
 
 
-async def render_page(url: str, window: tuple[int, int] = WINDOW) -> RenderedPage:
+async def render_page(url: str, window: tuple[int, int] | None = None) -> RenderedPage:
     """Capture at the load event; no `--virtual-time-budget`, which hangs on animated pages."""
+    settings = get_settings()
+    window = window or settings.website_window
+    timeout = settings.chrome_timeout_seconds
     with tempfile.TemporaryDirectory(prefix='obeg-chrome-') as tmp:
         shot = Path(tmp) / 'shot.png'
         args = [
@@ -45,7 +46,7 @@ async def render_page(url: str, window: tuple[int, int] = WINDOW) -> RenderedPag
             f'--screenshot={shot}',
             '--dump-dom',
         ]
-        if os.geteuid() == 0 or CHROME_NO_SANDBOX:
+        if os.geteuid() == 0 or settings.chrome_no_sandbox:
             args.append('--no-sandbox')
         try:
             process = await asyncio.create_subprocess_exec(
@@ -59,13 +60,13 @@ async def render_page(url: str, window: tuple[int, int] = WINDOW) -> RenderedPag
         except OSError as e:
             raise ReadError(f'The browser could not start ({type(e).__name__}).') from e
         try:
-            stdout, stderr = await asyncio.wait_for(process.communicate(), TIMEOUT_SECONDS)
+            stdout, stderr = await asyncio.wait_for(process.communicate(), timeout)
         except BaseException as e:
             with contextlib.suppress(ProcessLookupError):
                 os.killpg(process.pid, signal.SIGKILL)
             await asyncio.shield(process.wait())
             if isinstance(e, TimeoutError):
-                raise ReadError(f'The website did not load within {TIMEOUT_SECONDS} s.') from e
+                raise ReadError(f'The website did not load within {timeout:g} s.') from e
             raise
 
         if process.returncode != 0 or not shot.exists():

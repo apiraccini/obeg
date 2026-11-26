@@ -1,7 +1,9 @@
 """The Learning service with readers and the model replaced: no network, no paid calls."""
 
+import asyncio
 from pathlib import Path
 from typing import Any
+from unittest.mock import ANY
 
 import httpx
 import pytest
@@ -33,6 +35,7 @@ from app.readers.base import ReadError
 from app.readers.document import DocumentReading
 from app.readers.styles import StyleHints
 from app.storage.brands import JsonBrandRepository
+from app.storage.costs import CostLog
 from tests.helpers import NOW, colour, extraction, extraction_args, new_brand
 
 pytestmark = pytest.mark.anyio
@@ -65,8 +68,10 @@ def fake_readers_and_model(monkeypatch: pytest.MonkeyPatch) -> Any:
             name=source.ref, text='', screenshots=[], styles=StyleHints(), warnings=warnings
         )
 
-    def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+    async def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         prompt = str(messages[0].parts[0])
+        if 'slow.pdf' in prompt:
+            await asyncio.sleep(30)
         name = next(name for name in ANSWERS if name in prompt)
         return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, ANSWERS[name])])
 
@@ -75,8 +80,12 @@ def fake_readers_and_model(monkeypatch: pytest.MonkeyPatch) -> Any:
         yield
 
 
+def cost_log(repo: JsonBrandRepository) -> CostLog:
+    return CostLog(repo.root / 'costs.jsonl')
+
+
 async def run(repo: JsonBrandRepository, *sources: NewSource) -> list[Any]:
-    return [event async for event in learn('acme', list(sources), repo)]
+    return [event async for event in learn('acme', list(sources), repo, cost_log(repo))]
 
 
 def saved(repo: JsonBrandRepository) -> Any:
@@ -100,7 +109,7 @@ async def test_sources_run_lowest_precedence_first_and_are_saved(
     ]
     done = events[-1]
     assert isinstance(done, Done) and (done.learned, done.failed) == (2, 0)
-    assert done.usage.input_tokens == sum(e.usage.input_tokens for e in learned) > 0
+    assert done.cost.input_tokens == sum(e.cost.input_tokens for e in learned) > 0
     assert saved(repo) == done.brand
     assert done.brand.design_system.colours['primary'].value.hex == '#c8102e'
     assert [(s.ref, s.status) for s in done.brand.sources] == [
@@ -133,7 +142,7 @@ async def test_a_failed_source_keeps_the_design_system_and_is_recorded(
     events = await run(repo, NewSource('document', ref, b'%PDF'))
     failed = next(e for e in events if isinstance(e, SourceFailed))
     assert failed.error == error
-    assert (failed.usage.input_tokens > 0) is paid
+    assert (failed.cost.input_tokens > 0) is paid
     brand = saved(repo)
     assert brand.design_system.colours['primary'].value.hex == '#c8102e'
     assert [(s.ref, s.status, s.error) for s in brand.sources] == [
@@ -141,6 +150,8 @@ async def test_a_failed_source_keeps_the_design_system_and_is_recorded(
         (ref, 'failed', error),
     ]
     assert events[-1].failed == 1
+    logged = [(e.ref, e.outcome, e.cost) for e in cost_log(repo).entries(brand_id='acme')]
+    assert logged == [('guide.pdf', 'learned', ANY), (ref, 'failed', failed.cost)]
 
 
 async def test_relearning_a_source_replaces_its_record_and_reports_no_change(
@@ -153,23 +164,45 @@ async def test_relearning_a_source_replaces_its_record_and_reports_no_change(
 
 
 async def test_one_run_per_brand_at_a_time(repo: JsonBrandRepository) -> None:
-    events = learn('acme', [NewSource('document', 'past-email.html', b'x')], repo)
+    events = learn('acme', [NewSource('document', 'past-email.html', b'x')], repo, cost_log(repo))
     first = await anext(events)
     assert isinstance(first, SourceStarted) and is_learning('acme')
     with pytest.raises(LearningBusyError):
-        await anext(learn('acme', [], repo))
+        await anext(learn('acme', [], repo, cost_log(repo)))
     async for _ in events:
         pass
     assert not is_learning('acme')
 
 
+async def test_a_source_cancelled_mid_model_still_logs_its_cost(
+    repo: JsonBrandRepository,
+) -> None:
+    asking = asyncio.Event()
+
+    async def client() -> None:
+        async for event in learn(
+            'acme', [NewSource('document', 'slow.pdf', b'x')], repo, cost_log(repo)
+        ):
+            if isinstance(event, Step) and event.message.startswith('Asking'):
+                asking.set()
+
+    task = asyncio.create_task(client())
+    await asking.wait()
+    await asyncio.sleep(0.05)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert [(e.ref, e.outcome) for e in cost_log(repo).entries()] == [('slow.pdf', 'failed')]
+    assert not is_learning('acme')
+
+
 async def test_unknown_brand(repo: JsonBrandRepository) -> None:
     with pytest.raises(KeyError):
-        await anext(learn('nope', [], repo))
+        await anext(learn('nope', [], repo, cost_log(repo)))
 
 
 async def test_client_leaving_right_after_a_source_keeps_it(repo: JsonBrandRepository) -> None:
-    events = learn('acme', [GUIDE], repo)
+    events = learn('acme', [GUIDE], repo, cost_log(repo))
     async for event in events:
         if isinstance(event, SourceLearned):
             break
