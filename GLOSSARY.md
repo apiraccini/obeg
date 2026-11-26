@@ -9,7 +9,7 @@ An e-commerce company whose look and voice obeg learns.
 _Avoid_: client, customer, store
 
 **Brand source**:
-A website URL or uploaded document that obeg reads to learn a Brand.
+A website URL or uploaded document that obeg reads to learn a Brand. An uploaded document that is not a Brand guideline, such as a past email, ranks below the website.
 _Avoid_: input, asset, upload
 
 **Brand guideline**:
@@ -19,6 +19,10 @@ _Avoid_: brand book, style guide
 **Design system**:
 The structured description of how a Brand looks and sounds; the only thing email writing reads about the Brand. A Brand has exactly one.
 _Avoid_: brand kit, brand profile, style guide
+
+**Colour role**:
+The job a colour does in an Email: background, text, primary, accent, button background or button text. A Design system holds at most one colour per Colour role, plus any extra named colours.
+_Avoid_: colour slot, palette entry
 
 **Brand details**:
 Facts about the Brand that an Email's footer needs, such as company name, postal address and social links; not part of the Design system.
