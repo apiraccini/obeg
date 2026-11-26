@@ -1,17 +1,21 @@
 import { type DragEvent, type FormEvent, useId, useState } from 'react'
-import type { NewSources } from '../api'
-
-const ACCEPT = '.pdf,.png,.jpg,.jpeg,.webp,.docx,.pptx,.odt,.odp,.html,.htm'
-const MAX_FILES = 5
+import type { NewSources, PublicConfig } from '../api'
 
 type Props = {
+  limits: PublicConfig
   sources: NewSources
   disabled: boolean
   onChange: (sources: NewSources) => void
   onLearn: () => void
 }
 
-export function SourcesForm({ sources, disabled, onChange, onLearn }: Props) {
+export function SourcesForm({
+  limits,
+  sources,
+  disabled,
+  onChange,
+  onLearn,
+}: Props) {
   const [dragging, setDragging] = useState(false)
   const [skipped, setSkipped] = useState<string | null>(null)
   const tipId = useId()
@@ -24,12 +28,12 @@ export function SourcesForm({ sources, disabled, onChange, onLearn }: Props) {
     const added = [...list].filter(
       (f) => !names.has(f.name) && names.add(f.name),
     )
-    const files = [...sources.files, ...added].slice(0, MAX_FILES)
+    const files = [...sources.files, ...added].slice(0, limits.max_files)
     const notes = []
     if (added.length < list.length)
       notes.push('a file with the same name is already added')
     if (files.length < sources.files.length + added.length)
-      notes.push(`at most ${MAX_FILES} files`)
+      notes.push(`at most ${limits.max_files} files`)
     setSkipped(
       notes.length ? `Some files were skipped: ${notes.join('; ')}.` : null,
     )
@@ -94,7 +98,7 @@ export function SourcesForm({ sources, disabled, onChange, onLearn }: Props) {
         <input
           type="file"
           multiple
-          accept={ACCEPT}
+          accept={limits.upload_suffixes.join(',')}
           disabled={disabled}
           className="visually-hidden"
           onChange={(e) => {
@@ -107,7 +111,7 @@ export function SourcesForm({ sources, disabled, onChange, onLearn }: Props) {
         </span>
         <span className="muted small">
           PDF, image, Word, PowerPoint or a past email as HTML · up to{' '}
-          {MAX_FILES}
+          {limits.max_files}
         </span>
       </label>
 

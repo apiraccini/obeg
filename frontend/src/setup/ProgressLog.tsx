@@ -1,20 +1,5 @@
-import type { ProgressEvent, Usage } from '../api'
-
-const DOLLARS = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  maximumFractionDigits: 4,
-})
-const COUNT = new Intl.NumberFormat()
-
-function cost(usage: Usage): string {
-  const tokens = COUNT.format(usage.input_tokens + usage.output_tokens)
-  return `${tokens} tokens · ${DOLLARS.format(usage.cost_usd)}`
-}
-
-function plural(n: number, word: string): string {
-  return `${n} ${word}${n === 1 ? '' : 's'}`
-}
+import type { ProgressEvent } from '../api'
+import { formatCost, plural } from '../format'
 
 function Line({ event }: { event: ProgressEvent }) {
   switch (event.type) {
@@ -31,7 +16,7 @@ function Line({ event }: { event: ProgressEvent }) {
         <li>
           <p>
             <span className="ok">✓ Learned</span>{' '}
-            {`${plural(event.changed.length, 'value')} in ${event.seconds} s · ${cost(event.usage)}`}
+            {`${plural(event.changed.length, 'value')} · ${formatCost(event.cost)}`}
           </p>
           <p className="notes">{event.notes}</p>
           {event.warnings.map((warning, i) => (
@@ -46,14 +31,14 @@ function Line({ event }: { event: ProgressEvent }) {
       return (
         <li className="error">
           ✗ Failed: {event.error}
-          {event.usage.cost_usd > 0 ? ` · ${cost(event.usage)}` : ''}
+          {` · ${formatCost(event.cost)}`}
         </li>
       )
     case 'done':
       return (
         <li className="log-done">
           Done: {event.learned} learned, {event.failed} failed ·{' '}
-          {cost(event.usage)}
+          {formatCost(event.cost)}
         </li>
       )
   }

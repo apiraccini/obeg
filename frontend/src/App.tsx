@@ -1,23 +1,27 @@
-import { Setup } from './setup/Setup'
+import { NavLink, Outlet, useParams } from 'react-router'
 import { ThemeToggle } from './ThemeToggle'
 
-function App() {
+export function App() {
+  const { brandId = '' } = useParams()
+  const tabClass = ({ isActive }: { isActive: boolean }) =>
+    isActive ? 'tab active' : 'tab'
   return (
     <>
       <header className="app-header">
         <span className="wordmark">obeg</span>
         <nav aria-label="Screens">
-          <span className="tab active" aria-current="page">
+          <NavLink to={`/setup/${brandId}`} className={tabClass}>
             Setup
-          </span>
+          </NavLink>
+          <NavLink to={`/studio/${brandId}`} className={tabClass}>
+            Studio
+          </NavLink>
         </nav>
         <ThemeToggle />
       </header>
       <main>
-        <Setup />
+        <Outlet />
       </main>
     </>
   )
 }
-
-export default App

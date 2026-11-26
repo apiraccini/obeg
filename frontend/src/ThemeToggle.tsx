@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
+import { config } from './config'
 
 type Theme = 'light' | 'dark'
-
-const STORAGE_KEY = 'obeg-theme'
 
 function initialTheme(): Theme {
   return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'
@@ -42,7 +41,7 @@ export function ThemeToggle() {
       title={`Switch to ${next} theme`}
       onClick={() => {
         try {
-          localStorage.setItem(STORAGE_KEY, next)
+          localStorage.setItem(config.themeStorageKey, next)
         } catch {}
         setTheme(next)
       }}

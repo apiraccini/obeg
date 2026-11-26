@@ -22,17 +22,29 @@ Work items for obeg. Due Monday 2026-11-30.
   - [x] API: create Brand, upload sources, Learn with SSE progress events; `data/` volume in compose
   - [x] Setup UI: brand picker, URL, file drop with Brand guideline checkbox (a tip explains precedence), progress log, Design system view with source badges, Brand details
   - [x] App look: light and dark theme
-- [ ] Studio
+- [x] Studio
+  - [x] Settings: one pydantic-settings object for every tunable, overridable by `OBEG_*` env vars; public limits at `GET /api/config`
+  - [x] Cost log: Cost (tokens, dollars, seconds) per learned source and per Turn, append-only `data/costs.jsonl`; totals shown in Setup and Studio
+  - [x] Frontend routing and server state: React Router + TanStack Query, header tabs Setup | Studio
+  - [x] Email model + storage: Section kinds and fields, Email theme, Session, Turn, Revision; JSON files in `data/sessions/`
+  - [x] Renderer: Jinja2 tables + inline CSS, header and footer as a fixed frame, other theme with a contrast fallback, partial Sections, preview vs send mode
+  - [x] Studio agent: Section tools, Design system and current Revision in the instructions, past Turns compacted, per-Turn caps
+  - [x] Turn API: SSE stream of preview events, one Turn at a time per Session, Stop, rollback on failure, HTML download
+  - [x] Studio UI: chat left, live preview right, Rationale caption while a Section streams, Copy HTML and Download
+  - [x] Rationale popover + Section comments, sent together as one Turn
+  - [x] Screenshot check: the agent sees the new Email once as sent and fixes what looks wrong
+  - [x] Info texts: empty-Session guide with example prompts, "How it works" popover
+  - [x] Browser test in Docker with two Brands: first Email, follow-up, Section comments, dark theme, off-brand request, Stop, reload
+- [x] Diagrams of each part with archify in `docs/diagrams/`: `general`, `learning`, `studio`
 - [ ] Evaluation plan (design only, drafted mid-week)
 - [ ] Two contrasting demo brands, with screenshots
-- [ ] Diagrams of each part with archify in `docs/diagrams/`, kept up to date as parts are built
-- [ ] Cost and time log, kept from now on
 - [ ] README, written incrementally from the ADRs
 
 ## Stretch
 - Corrections: edit the Design system in Setup
 
 ## Next (for the README)
+- Stronger Studio model: compare on the two demo Brands during final refinements
 - Agent-driven website reader that navigates to About and Contact pages; decide after judging what the single-page reader extracts
 
 ## Open decisions

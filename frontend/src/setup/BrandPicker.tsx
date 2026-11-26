@@ -1,5 +1,7 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type FormEvent, useState } from 'react'
 import { type Brand, createBrand } from '../api'
+import { brandsQuery } from '../queries'
 
 type Props = {
   brands: Brand[]
@@ -17,21 +19,22 @@ export function BrandPicker({
   onCreated,
 }: Props) {
   const [name, setName] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [creating, setCreating] = useState(false)
-
-  async function submit(event: FormEvent) {
-    event.preventDefault()
-    setError(null)
-    setCreating(true)
-    try {
-      onCreated(await createBrand(name))
+  const queryClient = useQueryClient()
+  const create = useMutation({
+    mutationFn: createBrand,
+    onSuccess: (brand) => {
+      queryClient.setQueryData(brandsQuery.queryKey, (list = []) => [
+        ...list,
+        brand,
+      ])
       setName('')
-    } catch (e) {
-      setError((e as Error).message)
-    } finally {
-      setCreating(false)
-    }
+      onCreated(brand)
+    },
+  })
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    create.mutate(name)
   }
 
   return (
@@ -45,6 +48,11 @@ export function BrandPicker({
             disabled={disabled}
             onChange={(e) => onSelect(e.target.value)}
           >
+            {selectedId ? null : (
+              <option value="" disabled>
+                Pick a Brand…
+              </option>
+            )}
             {brands.map((b) => (
               <option key={b.id} value={b.id}>
                 {b.name}
@@ -65,13 +73,16 @@ export function BrandPicker({
             disabled={disabled}
           />
         </label>
-        <button type="submit" disabled={disabled || creating || !name.trim()}>
+        <button
+          type="submit"
+          disabled={disabled || create.isPending || !name.trim()}
+        >
           Create
         </button>
       </form>
-      {error ? (
+      {create.error ? (
         <p className="error" role="alert">
-          {error}
+          {create.error.message}
         </p>
       ) : null}
     </div>
