@@ -46,12 +46,42 @@ Work items for obeg. Due Monday 2026-11-30.
   - [x] Rationale describes the Section, not the edit; `just dev` loads `.env`
 - [x] Demo brands: the 4 dev brands learned clean locally (`data/` is gitignored)
 - [x] README media in `assets/`: a video of both screens (GIF), then two screenshots side by side, three different Brands
+- [ ] Browser: Playwright replaces the Chrome headless shell everywhere
+  - [ ] One `browser` module: shared browser from the app lifespan, fresh context per use
+  - [ ] Website reader, Studio `view_email` and setup (`just setup`, Dockerfile) on it; remove the Chrome settings and scripts
+  - [ ] ADR 0006 numbers: image size measured
+- [ ] Brand folder storage
+  - [ ] `data/brands/<id>/{brand.json, memory.md, setup.json, images/}`; old files move on first load
+  - [ ] Per-file lock on every read-modify-write
+- [ ] Users
+  - [ ] User domain, `data/users/`, API
+  - [ ] Header picker ("Working as", "New user"), choice kept in the browser and sent with requests
+  - [ ] Session `user_id` (default "Demo"), Studio lists the User's own Sessions
+- [ ] Learning agent (ADR 0009)
+  - [ ] `ref` on Sourced; precedence across Turns by code; Corrections never overwritten
+  - [ ] Tools `view_page`, `read_document`, `update_design_system`, `reject_source`; checks as ModelRetry
+  - [ ] Budget per Turn in Settings, step streaming, rollback on failure or Stop
+  - [ ] Cropped images in the Brand folder, served for the preview, inlined in the download with a warning
+  - [ ] Cost and quality recorded on 2 Brands
+- [ ] Setup chat
+  - [ ] First Learn: sources form, live Design system, compact step line
+  - [ ] "Chat with the agent" once a Design system exists; chat left, live Design system right; Turns record their User
+  - [ ] `ref` badges on fields
+- [ ] Corrections by form
+  - [ ] `PATCH /api/brands/<id>/design-system`, stamped `correction`/`you`, contrast warning, 409 during a Turn
+  - [ ] Pencil per field with inline editors
+- [ ] Memory (ADR 0010)
+  - [ ] Memory repository (cap 1500, lock), `GET`/`PUT` API
+  - [ ] Studio agent `edit_memory`, Memory in instructions, `memory_updated` event, "Memory updated" chat marker
+  - [ ] Studio Memory popover (editable), read-only under Brand details in Setup
+- [ ] Browser test in Docker: learn a Brand from URL plus PDF, correct by form and chat, switch User, two Emails with Memory, reload
+- [ ] Update diagrams (general, learning, studio) and list README media to regenerate
 - [ ] README: skeleton and fixed parts written together and committed, then final filling
 - [ ] Evaluation plan (design only)
 
 ## Stretch (from the assignment)
-- [ ] Learning loop: keep the user's preferences from edits and apply them to the next Email
-- [ ] Corrections: edit the Design system in Setup before the first Email
+- [ ] Learning loop: keep the user's preferences from edits and apply them to the next Email (see Memory)
+- [ ] Corrections: edit the Design system in Setup before the first Email (see Corrections by form and Setup chat)
 - [x] Screenshot check: the agent renders the Email, looks at it and fixes what is off-brand
 - [x] Sources disagree: precedence decides which wins (ADR 0003)
 - [ ] Test send to a real inbox

@@ -33,25 +33,33 @@ An image found on the Brand's website, such as the logo or a lifestyle photo, th
 _Avoid_: asset, media, picture
 
 **Learning**:
-Turning Brand sources into a Design system; each new source updates the existing Design system instead of rebuilding it.
+Turning Brand sources into a Design system, done by the Learning agent, which explores the sources and decides what to read; each new source updates the existing Design system instead of rebuilding it.
 _Avoid_: extraction, ingestion, onboarding, re-learn
 
 **Correction**:
-A change the user makes directly to the Design system; it outranks every Brand source.
+A change the user makes to the Design system, by editing a field or by asking in the Setup chat; it outranks every Brand source and is never overwritten by one.
 _Avoid_: override, manual edit
 
 ## Email
 
+**User**:
+A person using obeg, picked by name in the header; a User owns Sessions. Users share Brands.
+_Avoid_: account, login, profile
+
 **Session**:
-One Studio chat about one Email for one Brand.
+One Studio chat about one Email for one Brand, owned by one User.
 _Avoid_: conversation, thread, chat
 
 **Email**:
 The marketing email built during a Session, ready to send as HTML.
 _Avoid_: template, newsletter, campaign
 
+**Memory**:
+A Brand's lasting email preferences (rules such as "no emojis" or "always mention free shipping"), learned in Studio and shared by all Users; it refines the Design system for Emails without changing it.
+_Avoid_: preferences, notes, history
+
 **Turn**:
-One user message in a Session and the agent's answer to it.
+One user message in a Session or the Setup chat, and the agent's answer to it.
 _Avoid_: exchange, round
 
 **Revision**:
@@ -79,6 +87,10 @@ _Avoid_: usage, spend, price
 **Setup**:
 The screen where the user gives Brand sources and reviews the learned Design system.
 _Avoid_: onboarding, brand page
+
+**Setup chat**:
+The single chat per Brand between the users and the Learning agent; each Learn run and each message is a Turn in it, and a message is a Correction.
+_Avoid_: learning chat, brand chat
 
 **Studio**:
 The screen with the Session chat on the left and the live Email preview on the right.
