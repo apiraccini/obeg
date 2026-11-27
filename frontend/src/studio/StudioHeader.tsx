@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import { type Brand, createSession, type Session } from '../api'
 import { sessionsQuery } from '../queries'
+import { MemoryPopover } from './MemoryPopover'
 
 const DATE = new Intl.DateTimeFormat(undefined, {
   month: 'short',
@@ -73,6 +74,7 @@ export function StudioHeader({ brands, brand, session, busy }: Props) {
       >
         New email
       </button>
+      <MemoryPopover brandId={brand.id} busy={busy} />
       {create.error ? (
         <p className="error" role="alert">
           {create.error.message}

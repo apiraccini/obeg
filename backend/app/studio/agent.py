@@ -48,6 +48,7 @@ from app.domain.email import (
     TextFields,
     section_id_for,
 )
+from app.domain.memory import MemoryEdit, MemoryEditError, MemoryStore
 from app.readers.base import ReadError
 from app.readers.fonts import with_web_font
 from app.rendering.render import render_email
@@ -57,6 +58,7 @@ WRITE_SECTION = 'write_section'
 REMOVE_SECTION = 'remove_section'
 SET_STYLE = 'set_style'
 VIEW_EMAIL = 'view_email'
+EDIT_MEMORY = 'edit_memory'
 
 INSTRUCTIONS = """\
 You write on-brand marketing emails for an e-commerce Brand, in a chat with a marketer.
@@ -86,14 +88,27 @@ How to work:
   square brackets, like [END DATE] or [CODE], list the placeholders in your wrap-up and ask
   for the values. Ask a question instead of building only when you cannot build anything
   useful without the answer.
-- If the user asks for something off-brand (a colour outside the Design system, a tone the
-  Brand avoids), do it in this Email, say gently in your reply why it departs from the
-  Brand, and flag it in that Section's Rationale (or the style Rationale).
+- If the user or the Memory asks for something off-brand (a colour outside the Design
+  system, a tone the Brand avoids), do it in this Email, say gently in your reply why it
+  departs from the Brand, and flag it in that Section's Rationale (or the style Rationale).
 - Light or dark Email on request: call set_style with the theme; the colours adapt by
   themselves.
 - An Email in another language than the Brand's: call set_style once to write the footer note
   and unsubscribe label in the Email's language.
 - Keep subject lines under 60 characters and preheaders under 100.
+- Precedence: this Turn's request, then the Memory, then the Design system.
+
+Memory (the Brand's lasting email preferences, shared by every marketer on this Brand):
+- Save with edit_memory, then say in your reply what you saved: explicit "remember..."
+  requests, and lasting taste you can infer from the user's edits, such as "no emojis",
+  "shorter subject lines" or "always mention free shipping". Ask yourself whether it would
+  hold for the next Email.
+- Never save one-off content: this Email's discount, dates, products or codes.
+- Write each rule as a short line about the Brand's emails, not about a person; push back
+  gently on a personal taste that goes against the Brand.
+- Colours, fonts and other look facts are not Memory: suggest a Correction in Setup instead.
+  You never change the Design system.
+- Keep it short: merge or replace rules rather than piling them up.
 - After building a new Email, call view_email once to see it as sent, and fix anything that
   looks wrong (unreadable text, clashing colours, a broken image) before your wrap-up.
 """
@@ -105,15 +120,20 @@ class TurnState:
 
     brand: Brand
     email: Email
+    memory: MemoryStore
     changed: bool = False
     design_system_note: str | None = None
     new_email: bool = False
     viewed: bool = False
+    memory_edits: list[MemoryEdit] = field(default_factory=list)
+    memory_text: str = ''
     started_with: Email = field(init=False)
+    memory_at_start: str = field(init=False)
     """The Email at the start of the Turn, for instructions that stay the same all Turn long."""
 
     def __post_init__(self) -> None:
         self.started_with = self.email
+        self.memory_at_start = self.memory.get()
 
 
 studio_agent = Agent(
@@ -132,6 +152,8 @@ def brand_context(ctx: RunContext[TurnState]) -> str:
         f'Design system:\n{describe(state.brand.design_system, "Nothing learned yet.")}',
         f'Brand details (the footer shows them):\n{describe(state.brand.details, "None.")}',
         f'Brand images:\n{describe_images(state.brand)}',
+        f'Memory when this Turn started (edit_memory results show it as it changes):\n'
+        f'{state.memory_at_start or "Empty."}',
         f'The Email when this Turn started (tool results show it as it changes):\n'
         f'{listing(state.started_with)}',
     ]
@@ -218,6 +240,19 @@ async def set_style(ctx: RunContext[TurnState], style: EmailStyle, rationale: st
     state.email = state.email.model_copy(update={'style': style, 'style_rationale': rationale})
     state.changed = True
     return listing(state.email)
+
+
+@studio_agent.tool(sequential=True)
+def edit_memory(ctx: RunContext[TurnState], old: str, new: str) -> str:
+    """Edit the Brand's Memory: replace `old` (quoted exactly, occurring once) with `new`.
+    Empty `old` adds `new` as a new line; empty `new` deletes `old`."""
+    try:
+        text = ctx.deps.memory.edit(old, new)
+    except MemoryEditError as e:
+        raise ModelRetry(str(e)) from None
+    ctx.deps.memory_edits.append(MemoryEdit(old=old.strip(), new=new.strip()))
+    ctx.deps.memory_text = text
+    return f'Saved. The Memory is now:\n{text}'
 
 
 def run_turn(

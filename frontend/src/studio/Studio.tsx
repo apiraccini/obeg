@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useBlocker, useParams } from 'react-router'
 import {
   type Brand,
+  type MemoryEdit,
   type Section,
   type SectionComment,
   type Session,
@@ -15,13 +16,27 @@ import {
   stopTurn,
   type TurnEvent,
 } from '../api'
+import { config } from '../config'
 import { placeholdersIn } from '../format'
-import { brandsQuery, configQuery, costsQuery, sessionQuery } from '../queries'
-import { Chat } from './Chat'
+import {
+  brandsQuery,
+  configQuery,
+  costsQuery,
+  memoryQuery,
+  sessionQuery,
+} from '../queries'
+import { useReportWorking } from '../user'
+import { Chat, chatTurn } from './Chat'
 import { arrange, replaceDocument, select, showSection } from './frame'
 import { Preview, type Streaming } from './Preview'
 import { RationalePopover } from './RationalePopover'
 import { StudioHeader } from './StudioHeader'
+
+const STUDIO_GUIDE = [
+  'Describe the email you want, or pick an example below.',
+  'Watch it build on the right, each Section with the reason it looks that way.',
+  'Ask for changes in plain words, or click a Section to comment on it.',
+]
 
 export function Studio() {
   const { brandId, sessionId } = useParams()
@@ -86,6 +101,7 @@ function StudioSession({
   const [selected, setSelected] = useState<string | null>(null)
   const [comments, setComments] = useState<SectionComment[]>([])
   const [inspecting, setInspecting] = useState(false)
+  const [memoryEdits, setMemoryEdits] = useState<MemoryEdit[]>([])
   const [styleRationale, setStyleRationale] = useState(
     session.current?.email.style_rationale ?? null,
   )
@@ -95,6 +111,7 @@ function StudioSession({
     mutationFn: (input: TurnInput) => sendTurn(sessionId, input, onEvent),
     onMutate: () => {
       setReply('')
+      setMemoryEdits([])
       setError(null)
       setComments([])
       pick(null)
@@ -126,6 +143,7 @@ function StudioSession({
   })
   const stop = useMutation({ mutationFn: () => stopTurn(sessionId) })
   const busy = turn.isPending
+  useReportWorking(busy)
   const blocker = useBlocker(busy)
 
   useEffect(() => {
@@ -195,6 +213,13 @@ function StudioSession({
         if (doc) replaceDocument(doc, event.html)
         setStyleRationale(event.rationale)
         return
+      case 'memory_updated':
+        setMemoryEdits((now) => [...now, event.edit])
+        queryClient.setQueryData(
+          memoryQuery(brand.id).queryKey,
+          (now) => now && { ...now, text: event.memory },
+        )
+        return
       case 'inspecting':
       case 'done':
         return
@@ -225,6 +250,7 @@ function StudioSession({
         comments: turn.variables.comments,
         reply,
         inspecting,
+        memoryEdits,
       }
     : null
 
@@ -239,12 +265,13 @@ function StudioSession({
         />
         {learned ? (
           <Chat
-            session={session}
+            turns={session.turns.map(chatTurn)}
             pending={pending}
             stopping={stop.isPending || stop.isSuccess}
             error={error}
             maxChars={limits.max_message_chars}
             cost={sessionCost.data?.total ?? null}
+            costName="This email"
             startedAt={busy ? turn.submittedAt : null}
             comments={comments}
             onRemoveComment={(id) => saveComment(id, '')}
@@ -253,6 +280,9 @@ function StudioSession({
               turn.mutate({ message, comments })
             }}
             onStop={() => stop.mutate()}
+            guide={STUDIO_GUIDE}
+            examples={config.examplePrompts}
+            placeholder="e.g. Make the hero shorter and add urgency…"
           />
         ) : (
           <p className="notice">

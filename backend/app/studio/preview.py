@@ -23,9 +23,17 @@ from app.config import get_settings
 from app.domain.cost import Cost
 from app.domain.email import FIELDS, section_id_for
 from app.rendering.render import preview_section, render_email
-from app.studio.agent import REMOVE_SECTION, SET_STYLE, VIEW_EMAIL, WRITE_SECTION, TurnState
+from app.studio.agent import (
+    EDIT_MEMORY,
+    REMOVE_SECTION,
+    SET_STYLE,
+    VIEW_EMAIL,
+    WRITE_SECTION,
+    TurnState,
+)
 from app.studio.events import (
     Inspecting,
+    MemoryUpdated,
     SectionApplied,
     SectionRemoved,
     SectionStreaming,
@@ -99,6 +107,10 @@ def updates(event: Any, stream: Stream, state: TurnState) -> list[TurnEvent]:
             args = stream.call_args.get(result.tool_call_id, {})
             if result.tool_name == VIEW_EMAIL:
                 return []
+            if result.tool_name == EDIT_MEMORY:
+                if result.outcome == 'retried' or not state.memory_edits:
+                    return []
+                return [MemoryUpdated(edit=state.memory_edits[-1], memory=state.memory_text)]
             return applied(result.tool_name, args, result.outcome == 'retried', state)
     return []
 

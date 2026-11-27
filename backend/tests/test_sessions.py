@@ -1,3 +1,4 @@
+import json
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
@@ -94,16 +95,25 @@ def test_unknown_or_unsafe_ids_are_not_found(tmp_path: Path, session_id: str) ->
     assert JsonSessionRepository(tmp_path).get(session_id) is None
 
 
-def test_sessions_are_listed_per_brand_newest_first(tmp_path: Path) -> None:
+def test_sessions_are_listed_per_brand_and_user_newest_first(tmp_path: Path) -> None:
     repo = JsonSessionRepository(tmp_path)
     for session in [
         new_session('aaaaaaaaaaaa', 'acme', 0),
         new_session('bbbbbbbbbbbb', 'acme', 5),
         new_session('cccccccccccc', 'zed', 9),
+        new_session('dddddddddddd', 'acme', 7).model_copy(update={'user_id': 'bea'}),
     ]:
         repo.save(session)
-    assert [s.id for s in repo.for_brand('acme')] == ['bbbbbbbbbbbb', 'aaaaaaaaaaaa']
-    assert repo.for_brand('nope') == []
+    assert [s.id for s in repo.for_brand('acme', 'demo')] == ['bbbbbbbbbbbb', 'aaaaaaaaaaaa']
+    assert [s.id for s in repo.for_brand('acme', 'bea')] == ['dddddddddddd']
+    assert repo.for_brand('nope', 'demo') == []
+
+
+def test_a_session_saved_before_users_belongs_to_demo(tmp_path: Path) -> None:
+    legacy = new_session('aaaaaaaaaaaa', 'acme').model_dump(mode='json', exclude={'user_id'})
+    (tmp_path / 'aaaaaaaaaaaa.json').write_text(json.dumps(legacy))
+    session = JsonSessionRepository(tmp_path).get('aaaaaaaaaaaa')
+    assert session is not None and session.user_id == 'demo'
 
 
 def test_update_changes_the_stored_session(tmp_path: Path) -> None:

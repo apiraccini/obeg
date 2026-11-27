@@ -9,7 +9,7 @@ from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, Field, StringConstraints
 
 from app.api.brands import get_brand
-from app.api.deps import BrandsDep, CostLogDep, SessionsDep
+from app.api.deps import BrandsDep, CostLogDep, CurrentUserDep, SessionsDep
 from app.config import get_settings
 from app.domain.brand import Brand
 from app.domain.email import Email
@@ -34,6 +34,7 @@ class RevisionView(BaseModel):
 class SessionView(BaseModel):
     id: str
     brand_id: str
+    user_id: str
     title: str
     created_at: datetime
     turns: list[TurnView]
@@ -47,6 +48,7 @@ class SessionView(BaseModel):
         return cls(
             id=session.id,
             brand_id=session.brand_id,
+            user_id=session.user_id,
             title=session.title,
             created_at=session.created_at,
             turns=[TurnView.of(t) for t in session.turns],
@@ -62,16 +64,18 @@ class NewTurn(BaseModel):
 
 @router.get('/brands/{brand_id}/sessions')
 def list_sessions(
-    brand: Annotated[Brand, Depends(get_brand)], sessions: SessionsDep
+    brand: Annotated[Brand, Depends(get_brand)], sessions: SessionsDep, user: CurrentUserDep
 ) -> list[SessionSummary]:
-    return sessions.for_brand(brand.id)
+    return sessions.for_brand(brand.id, user.id)
 
 
 @router.post('/brands/{brand_id}/sessions', status_code=status.HTTP_201_CREATED)
 def create_session(
-    brand: Annotated[Brand, Depends(get_brand)], sessions: SessionsDep
+    brand: Annotated[Brand, Depends(get_brand)], sessions: SessionsDep, user: CurrentUserDep
 ) -> SessionView:
-    session = Session(id=sessions.new_id(), brand_id=brand.id, created_at=datetime.now(UTC))
+    session = Session(
+        id=sessions.new_id(), brand_id=brand.id, user_id=user.id, created_at=datetime.now(UTC)
+    )
     sessions.save(session)
     return SessionView.of(session, brand)
 

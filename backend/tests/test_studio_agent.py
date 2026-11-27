@@ -31,7 +31,7 @@ from app.studio.agent import (
     studio_agent,
     without_screenshots,
 )
-from tests.helpers import NOW, Script, colour, section, style, write
+from tests.helpers import NOW, FakeMemory, Script, colour, section, style, write
 
 pytestmark = pytest.mark.anyio
 
@@ -70,7 +70,7 @@ async def test_a_first_email_is_built_section_by_section() -> None:
         [write('preheader', 'p')],
         [TextPart('Done. Fill in [CODE].')],
     )
-    state = TurnState(brand=brand(), email=Email())
+    state = TurnState(brand=brand(), memory=FakeMemory(), email=Email())
     result = await run(script, state)
     assert [(s.kind, s.id) for s in state.email.sections] == [
         ('subject', 'subject'),
@@ -105,7 +105,9 @@ async def test_invalid_calls_are_sent_back_to_the_model(
     bad_call: ToolCallPart, complaint: str
 ) -> None:
     script = Script([bad_call], [write('hero', 'hero')], [TextPart('Fixed.')])
-    state = TurnState(brand=brand(), email=Email(sections=[section('hero', 'existing-hero')]))
+    state = TurnState(
+        brand=brand(), memory=FakeMemory(), email=Email(sections=[section('hero', 'existing-hero')])
+    )
     await run(script, state)
     retry = script.requests[1][-1].parts[0]
     assert isinstance(retry, ToolReturnPart) and retry.outcome == 'retried'
@@ -115,7 +117,7 @@ async def test_invalid_calls_are_sent_back_to_the_model(
 
 async def test_three_invalid_calls_in_a_row_end_the_turn() -> None:
     bad = write('hero', 'hero', background='banana')
-    state = TurnState(brand=brand(), email=Email())
+    state = TurnState(brand=brand(), memory=FakeMemory(), email=Email())
     with pytest.raises(UnexpectedModelBehavior):
         await run(Script([bad], [bad], [bad], [bad]), state)
     assert not state.changed
@@ -127,7 +129,7 @@ async def test_the_request_cap_comes_from_settings(
     monkeypatch.setattr(settings, 'turn_request_limit', 1)
     script = Script([write('hero', 'hero')], [TextPart('Done.')])
     with pytest.raises(UsageLimitExceeded):
-        await run(script, TurnState(brand=brand(), email=Email()))
+        await run(script, TurnState(brand=brand(), memory=FakeMemory(), email=Email()))
 
 
 async def test_remove_and_theme_change_the_email_and_instructions_show_the_brand() -> None:
@@ -137,7 +139,12 @@ async def test_remove_and_theme_change_the_email_and_instructions_show_the_brand
         [ToolCallPart('set_style', {'style': DARK.model_dump(), 'rationale': 'Asked for dark.'})],
         [TextPart('Darker now.')],
     )
-    state = TurnState(brand=brand(), email=email, design_system_note='The Design system changed.')
+    state = TurnState(
+        brand=brand(),
+        memory=FakeMemory('No emojis.'),
+        email=email,
+        design_system_note='The Design system changed.',
+    )
     await run(script, state)
     assert [s.id for s in state.email.sections] == ['hero']
     assert (state.email.style, state.email.style_rationale) == (DARK, 'Asked for dark.')
@@ -147,9 +154,30 @@ async def test_remove_and_theme_change_the_email_and_instructions_show_the_brand
         '- img-1: {"label": "hero", "alt": "Runner"}',
         '- text (id "intro")',
         'The Design system changed.',
+        'as it changes):\nNo emojis.',
     ]:
         assert expected in instructions
     assert set(script.instructions) == {instructions}
+
+
+async def test_memory_edits_are_saved_and_refused_edits_retried() -> None:
+    memory = FakeMemory('No emojis.')
+    script = Script(
+        [ToolCallPart('edit_memory', {'old': 'Use emojis.', 'new': 'x'})],
+        [ToolCallPart('edit_memory', {'old': '', 'new': 'Always mention free shipping.'})],
+        [TextPart('Saved: always mention free shipping.')],
+    )
+    state = TurnState(brand=brand(), memory=memory, email=Email())
+    await run(script, state)
+    retry = script.requests[1][-1].parts[0]
+    assert isinstance(retry, ToolReturnPart) and retry.outcome == 'retried'
+    assert memory.text == state.memory_text == 'No emojis.\nAlways mention free shipping.'
+    assert [(e.old, e.new) for e in state.memory_edits] == [('', 'Always mention free shipping.')]
+    saved = script.requests[2][-1].parts[0]
+    assert isinstance(saved, ToolReturnPart)
+    assert 'No emojis.\nAlways mention free shipping.' in str(saved.content)
+    assert script.instructions[0] == script.instructions[-1]
+    assert not state.changed
 
 
 BODY = Email(
@@ -216,7 +244,7 @@ async def test_earlier_turns_reach_the_model_compacted() -> None:
         ModelResponse(parts=[TextPart('Done.')]),
     ]
     script = Script([TextPart('Sure.')])
-    await run(script, TurnState(brand=brand(), email=Email()), history)
+    await run(script, TurnState(brand=brand(), memory=FakeMemory(), email=Email()), history)
     sent = script.requests[0]
     [past_call], [past_result] = sent[1].parts, sent[2].parts
     assert isinstance(past_call, ToolCallPart) and isinstance(past_result, ToolReturnPart)
@@ -241,7 +269,7 @@ def camera(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 async def test_a_new_email_is_viewed_once_as_sent(camera: list[str]) -> None:
     script = Script([write('hero', 'hero', image_id=None)], [VIEW], [VIEW], [TextPart('Done.')])
-    state = TurnState(brand=brand(), email=Email(), new_email=True)
+    state = TurnState(brand=brand(), memory=FakeMemory(), email=Email(), new_email=True)
     await run(script, state)
     assert 'view_email' not in script.tools[0]
     assert 'view_email' in script.tools[1] and 'view_email' not in script.tools[2]
@@ -264,18 +292,20 @@ async def test_view_email_is_offered_only_after_building_a_new_email(
     camera: list[str], email: Email, new_email: bool, viewed: bool
 ) -> None:
     script = Script([TextPart('Sure.')])
-    state = TurnState(brand=brand(), email=email, new_email=new_email, viewed=viewed)
+    state = TurnState(
+        brand=brand(), memory=FakeMemory(), email=email, new_email=new_email, viewed=viewed
+    )
     await run(script, state)
     assert 'view_email' not in script.tools[0]
 
 
 async def test_a_failed_screenshot_lets_the_turn_finish(monkeypatch: pytest.MonkeyPatch) -> None:
     async def broken(html: str) -> bytes:
-        raise ReadError('Chrome is not installed.')
+        raise ReadError('The browser could not start.')
 
     monkeypatch.setattr(agent, 'screenshot', broken)
     script = Script([write('hero', 'hero', image_id=None)], [VIEW], [TextPart('Done.')])
-    await run(script, TurnState(brand=brand(), email=Email(), new_email=True))
+    await run(script, TurnState(brand=brand(), memory=FakeMemory(), email=Email(), new_email=True))
     result = script.requests[2][-1].parts[0]
     assert isinstance(result, ToolReturnPart) and 'could not be taken' in str(result.content)
 

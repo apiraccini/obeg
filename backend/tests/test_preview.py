@@ -10,11 +10,11 @@ from app.domain.email import Email
 from app.studio import preview
 from app.studio.agent import WRITE_SECTION, TurnState
 from app.studio.preview import Stream, preview_updates
-from tests.helpers import learned_brand
+from tests.helpers import FakeMemory, learned_brand
 
 
 def stream_args(args: str) -> list[Any]:
-    state, stream = TurnState(brand=learned_brand(), email=Email()), Stream()
+    state, stream = TurnState(brand=learned_brand(), email=Email(), memory=FakeMemory()), Stream()
     preview_updates(PartStartEvent(index=0, part=ToolCallPart(WRITE_SECTION, '')), stream, state)
     return preview_updates(
         PartDeltaEvent(index=0, delta=ToolCallPartDelta(args_delta=args)), stream, state

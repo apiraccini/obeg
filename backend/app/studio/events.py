@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from app.domain.cost import Cost
 from app.domain.email import SectionKind
+from app.domain.memory import MemoryEdit
 from app.domain.session import SectionComment, Turn
 
 
@@ -54,6 +55,12 @@ class Inspecting(BaseModel):
     type: Literal['inspecting'] = 'inspecting'
 
 
+class MemoryUpdated(BaseModel):
+    type: Literal['memory_updated'] = 'memory_updated'
+    edit: MemoryEdit
+    memory: str
+
+
 class TurnView(BaseModel):
     id: str
     started_at: datetime
@@ -63,6 +70,7 @@ class TurnView(BaseModel):
     status: Literal['completed', 'stopped', 'failed']
     error: str | None
     revision: int | None
+    memory_edits: list[MemoryEdit]
     cost: Cost
 
     @classmethod
@@ -90,6 +98,7 @@ type TurnEvent = Annotated[
     | SectionRemoved
     | StyleChanged
     | Inspecting
+    | MemoryUpdated
     | TurnDone
     | TurnFailed,
     Field(discriminator='type'),

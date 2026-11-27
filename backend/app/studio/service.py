@@ -30,11 +30,13 @@ from app.config import get_settings
 from app.domain.brand import Brand
 from app.domain.cost import CostEntry
 from app.domain.email import Email
+from app.domain.memory import MemoryStore
 from app.domain.session import Revision, SectionComment, Session, Turn
 from app.rendering.look import fingerprint
 from app.runs import OneAtATime, model_service_failure
 from app.storage.brands import JsonBrandRepository
 from app.storage.costs import CostLog
+from app.storage.memory import MemoryRepository
 from app.storage.sessions import JsonSessionRepository
 from app.studio.agent import TurnState, run_turn, without_screenshots
 from app.studio.events import TurnDone, TurnEvent, TurnFailed, TurnView
@@ -80,7 +82,9 @@ async def take_turn(
     async with _turns.lock(session_id):
         _tokens[session_id] = token = CancellationToken()
         try:
-            async for event in run(session, brand, message, comments, token, sessions, costs):
+            memory = MemoryRepository(brands, get_settings().memory_max_chars).of(brand.id)
+            turn = run(session, brand, memory, message, comments, token, sessions, costs)
+            async for event in turn:
                 yield event
         finally:
             _tokens.pop(session_id, None)
@@ -98,6 +102,7 @@ def stop_turn(session_id: str) -> bool:
 async def run(
     session: Session,
     brand: Brand,
+    memory: MemoryStore,
     message: str,
     comments: list[SectionComment],
     token: CancellationToken,
@@ -113,7 +118,7 @@ async def run(
     )
     current = session.current
     email = current.email if current else Email()
-    state = TurnState(brand=brand, email=email, new_email=not email.body)
+    state = TurnState(brand=brand, email=email, memory=memory, new_email=not email.body)
     if current and current.look != fingerprint(brand):
         state.design_system_note = DESIGN_SYSTEM_CHANGED
     stream = Stream()
@@ -137,6 +142,7 @@ async def run(
                 'error': error,
                 'cost': stream.cost(own),
                 'reply': stream.reply,
+                'memory_edits': state.memory_edits,
             }
             turn = turn.model_copy(update=update)
             return record(

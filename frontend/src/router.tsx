@@ -15,6 +15,7 @@ import {
 import { RouteError } from './RouteError'
 import { Setup } from './setup/Setup'
 import { Studio } from './studio/Studio'
+import { getUserId } from './user'
 
 function toFirstBrand(screen: 'setup' | 'studio') {
   return async ({ params }: LoaderFunctionArgs) => {
@@ -40,7 +41,9 @@ async function studioLoader(args: LoaderFunctionArgs) {
     const session = await queryClient
       .ensureQueryData(sessionQuery(sessionId))
       .catch(() => null)
-    return session?.brand_id === brandId ? null : redirect(`/studio/${brandId}`)
+    return session?.brand_id === brandId && session.user_id === getUserId()
+      ? null
+      : redirect(`/studio/${brandId}`)
   }
   const sessions = await queryClient.ensureQueryData(sessionsQuery(brandId))
   if (sessions[0]) return redirect(`/studio/${brandId}/${sessions[0].id}`)

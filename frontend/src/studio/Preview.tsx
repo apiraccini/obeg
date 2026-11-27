@@ -68,9 +68,19 @@ export function Preview({
   const from = brand.details.company_name?.value ?? brand.name
 
   function sendAnyway(action: string): boolean {
-    if (placeholders.length === 0) return true
-    return window.confirm(
-      `${plural(placeholders.length, 'placeholder')} still in the Email (${placeholders.join(', ')}). ${action} anyway?`,
+    const notes = []
+    if (placeholders.length > 0)
+      notes.push(
+        `${plural(placeholders.length, 'placeholder')} still in the Email (${placeholders.join(', ')}).`,
+      )
+    const doc = frame.current?.contentDocument
+    if (doc?.querySelector('img[src^="/api/brands/"]'))
+      notes.push(
+        'Cropped Brand images are inlined in the HTML, which Gmail and some other clients do not show.',
+      )
+    return (
+      notes.length === 0 ||
+      window.confirm(`${notes.join(' ')} ${action} anyway?`)
     )
   }
 

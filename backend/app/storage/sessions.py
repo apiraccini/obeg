@@ -31,18 +31,19 @@ class JsonSessionRepository:
         path = self._path(session_id)
         return Session.model_validate_json(path.read_bytes()) if path.exists() else None
 
-    def for_brand(self, brand_id: str) -> list[SessionSummary]:
+    def for_brand(self, brand_id: str, user_id: str) -> list[SessionSummary]:
         sessions = [Session.model_validate_json(p.read_bytes()) for p in self.root.glob('*.json')]
         return [
             SessionSummary(
                 id=s.id,
                 brand_id=s.brand_id,
+                user_id=s.user_id,
                 title=s.title,
                 created_at=s.created_at,
                 turns=len(s.turns),
             )
             for s in sorted(sessions, key=lambda s: s.created_at, reverse=True)
-            if s.brand_id == brand_id
+            if s.brand_id == brand_id and s.user_id == user_id
         ]
 
     def save(self, session: Session) -> None:

@@ -9,11 +9,12 @@ from fastapi.testclient import TestClient
 from pydantic_ai import TextPart, ToolCallPart, UserPromptPart
 
 from app.api import sessions as sessions_api
-from app.config import Settings, get_brands, get_cost_log, get_sessions
+from app.config import Settings, get_brands, get_cost_log, get_sessions, get_users
 from app.main import app
 from app.storage.brands import JsonBrandRepository
 from app.storage.costs import CostLog
 from app.storage.sessions import JsonSessionRepository
+from app.storage.users import JsonUserRepository
 from app.studio import agent, service
 from app.studio.agent import studio_agent
 from tests.helpers import VALID, Script, learned_brand, style, write
@@ -29,6 +30,7 @@ FIRST_EMAIL: list[list[TextPart | ToolCallPart]] = [
 @pytest.fixture
 def client(
     stores: tuple[JsonBrandRepository, JsonSessionRepository, CostLog],
+    users: JsonUserRepository,
     monkeypatch: pytest.MonkeyPatch,
     settings: Settings,
 ) -> Iterator[TestClient]:
@@ -37,6 +39,7 @@ def client(
     app.dependency_overrides[get_brands] = lambda: brands
     app.dependency_overrides[get_sessions] = lambda: sessions
     app.dependency_overrides[get_cost_log] = lambda: costs
+    app.dependency_overrides[get_users] = lambda: users
     with TestClient(app) as client:
         yield client
     app.dependency_overrides.clear()
@@ -51,8 +54,9 @@ def events(body: str) -> list[tuple[str, dict[str, Any]]]:
     return parsed
 
 
-def new_session(client: TestClient, brand_id: str = 'acme') -> str:
-    return client.post(f'/api/brands/{brand_id}/sessions').json()['id']
+def new_session(client: TestClient, brand_id: str = 'acme', user: str | None = None) -> str:
+    headers = {'x-obeg-user': user} if user else {}
+    return client.post(f'/api/brands/{brand_id}/sessions', headers=headers).json()['id']
 
 
 def turn(client: TestClient, session_id: str, script: Script, **body: Any) -> list[tuple[str, Any]]:
@@ -250,6 +254,51 @@ def test_one_turn_at_a_time(client: TestClient, monkeypatch: pytest.MonkeyPatch)
 )
 def test_unknown_sessions_and_brands_are_404(client: TestClient, method: str, url: str) -> None:
     assert client.request(method, url).status_code == 404
+
+
+def test_a_memory_edit_streams_and_stays_on_the_turn(client: TestClient) -> None:
+    session_id = new_session(client)
+    script = Script(
+        [ToolCallPart('edit_memory', {'old': 'Use emojis.', 'new': ''})],
+        [ToolCallPart('edit_memory', {'old': '', 'new': 'No emojis.'})],
+        [TextPart('Noted: no emojis from now on.')],
+    )
+    stream = turn(client, session_id, script, message='Remember: never use emojis')
+    updated = [d for name, d in stream if name == 'memory_updated']
+    assert updated == [
+        {'type': 'memory_updated', 'edit': {'old': '', 'new': 'No emojis.'}, 'memory': 'No emojis.'}
+    ]
+    view = client.get(f'/api/sessions/{session_id}').json()
+    assert view['turns'][0]['memory_edits'] == [{'old': '', 'new': 'No emojis.'}]
+    assert client.get('/api/brands/acme/memory').json() == {'text': 'No emojis.', 'max_chars': 1500}
+
+
+@pytest.mark.parametrize(
+    ('text', 'status', 'saved'),
+    [(' Short subjects. ', 200, 'Short subjects.'), ('x' * 1501, 422, '')],
+)
+def test_memory_can_be_written_directly(
+    client: TestClient, text: str, status: int, saved: str
+) -> None:
+    response = client.put('/api/brands/acme/memory', json={'text': text})
+    assert response.status_code == status
+    assert client.get('/api/brands/acme/memory').json()['text'] == saved
+
+
+def test_each_user_lists_only_their_own_sessions(client: TestClient) -> None:
+    demo, bea = new_session(client), new_session(client, user='bea')
+    listed = {
+        user: [s['id'] for s in client.get('/api/brands/acme/sessions', headers=h).json()]
+        for user, h in [('demo', {}), ('bea', {'x-obeg-user': 'bea'})]
+    }
+    assert listed == {'demo': [demo], 'bea': [bea]}
+    assert client.get(f'/api/sessions/{bea}').json()['user_id'] == 'bea'
+
+
+def test_an_unknown_user_is_refused(client: TestClient) -> None:
+    response = client.get('/api/brands/acme/sessions', headers={'x-obeg-user': 'ghost'})
+    assert response.status_code == 422
+    assert response.json()['detail'] == 'No User "ghost".'
 
 
 def test_stop_without_a_running_turn_is_refused(client: TestClient) -> None:

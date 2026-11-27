@@ -1,8 +1,11 @@
-import { NavLink, Outlet, useParams } from 'react-router'
+import { NavLink, Outlet, useMatch, useNavigate, useParams } from 'react-router'
 import { ThemeToggle } from './ThemeToggle'
+import { UserPicker } from './UserPicker'
 
 export function App() {
   const { brandId = '' } = useParams()
+  const inStudio = useMatch('/studio/*')
+  const navigate = useNavigate()
   const tabClass = ({ isActive }: { isActive: boolean }) =>
     isActive ? 'tab active' : 'tab'
   return (
@@ -17,6 +20,9 @@ export function App() {
             Studio
           </NavLink>
         </nav>
+        <UserPicker
+          onSwitch={() => inStudio && navigate(`/studio/${brandId}`)}
+        />
         <ThemeToggle />
       </header>
       <main>
