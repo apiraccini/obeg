@@ -1,8 +1,10 @@
 import re
 import uuid
+from collections.abc import Callable
 from pathlib import Path
 
 from app.domain.session import Session, SessionSummary
+from app.storage.files import lock_for, write_atomic
 
 SESSION_ID = re.compile(r'^[0-9a-f]{12}$')
 
@@ -44,7 +46,16 @@ class JsonSessionRepository:
         ]
 
     def save(self, session: Session) -> None:
-        """Atomic: a crash or a concurrent save never leaves a half-written file."""
-        tmp = self._path(session.id).with_suffix(f'.{uuid.uuid4().hex}.tmp')
-        tmp.write_text(session.model_dump_json(indent=2))
-        tmp.replace(self._path(session.id))
+        path = self._path(session.id)
+        with lock_for(path):
+            write_atomic(path, session.model_dump_json(indent=2))
+
+    def update(self, session_id: str, change: Callable[[Session], Session]) -> Session:
+        """Read-modify-write under the file lock; `KeyError` for an unknown Session."""
+        path = self._path(session_id)
+        with lock_for(path):
+            if not path.exists():
+                raise KeyError(session_id)
+            changed = change(Session.model_validate_json(path.read_bytes()))
+            write_atomic(path, changed.model_dump_json(indent=2))
+        return changed
