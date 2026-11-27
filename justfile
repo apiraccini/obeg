@@ -31,7 +31,6 @@ test:
 
 # Build and start the app in Docker (http://localhost:8000)
 up:
-    mkdir -p data
     docker compose up --build -d
 
 # Stop the app

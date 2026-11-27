@@ -8,6 +8,7 @@ Rules for coding agents working in this repo. Project overview lives in `README.
 - Comments are a liability to be maintained and tend to grow stale, add them only when really necessary (non-standard behaviour that is not easily inferred by code) and keep them short.
 - Commit style: one-liner conventional commits.
 - When developing, use the `agent-browser` skill to visually inspect the app.
+- If app behaviour change, ask user approval and then regenerate `README.md` media.
 
 ## Skills
 - Agent skills are managed with `npx skills` and pinned in `skills-lock.json`.

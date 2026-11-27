@@ -44,16 +44,19 @@ Work items for obeg. Due Monday 2026-11-30.
   - [x] Placeholders highlighted; Copy and Download ask first
   - [x] Brand guard: a source about another brand is refused
   - [x] Rationale describes the Section, not the edit; `just dev` loads `.env`
-- [ ] Demo brands: the 4 dev brands learned clean and committed in `data/brands/`; screenshots of the best two
+- [x] Demo brands: the 4 dev brands learned clean locally (`data/` is gitignored)
+- [x] README media in `assets/`: a video of both screens (GIF), then two screenshots side by side, three different Brands
+- [ ] README: skeleton and fixed parts written together and committed, then final filling
 - [ ] Evaluation plan (design only)
-- [ ] README, written incrementally from the ADRs
 
-## Stretch
-- Corrections: edit the Design system in Setup
+## Stretch (from the assignment)
+- [ ] Learning loop: keep the user's preferences from edits and apply them to the next Email
+- [ ] Corrections: edit the Design system in Setup before the first Email
+- [x] Screenshot check: the agent renders the Email, looks at it and fixes what is off-brand
+- [x] Sources disagree: precedence decides which wins (ADR 0003)
+- [ ] Test send to a real inbox
+- [x] Emails in the Brand's language
 
-## Next (for the README)
-- Stronger Studio model: compare on the two demo Brands during final refinements
-- Agent-driven website reader that navigates to About and Contact pages; decide after judging what the single-page reader extracts
-
-## Open decisions
-- None; design decisions live in `docs/adr/`.
+## Open points
+- Evaluation plan: brainstorm what good means, test set, gold signal, judge trust and cost of one run
+- Next: two more weeks, in priority order
