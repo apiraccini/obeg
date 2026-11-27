@@ -12,10 +12,15 @@ __pycache__/
 node_modules/
 dist/
 
-# runtime data and the Chrome download
-data/
+# runtime data, except the demo Brands; the Chrome download
+data/*
+!data/brands/
 backend/.chrome/
 
 # archify working files (candidates, receipts with local paths)
 .archify/
 docs/diagrams/*.json
+
+# agent skills, restored from skills-lock.json
+.agents/
+.claude/

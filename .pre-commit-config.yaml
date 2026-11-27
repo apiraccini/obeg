@@ -1,5 +1,3 @@
-exclude: ^\.claude/skills/
-
 repos:
   - repo: builtin
     hooks:
