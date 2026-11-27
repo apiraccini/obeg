@@ -104,3 +104,13 @@ def test_sessions_are_listed_per_brand_newest_first(tmp_path: Path) -> None:
         repo.save(session)
     assert [s.id for s in repo.for_brand('acme')] == ['bbbbbbbbbbbb', 'aaaaaaaaaaaa']
     assert repo.for_brand('nope') == []
+
+
+def test_update_changes_the_stored_session(tmp_path: Path) -> None:
+    repo = JsonSessionRepository(tmp_path)
+    repo.save(new_session('aaaaaaaaaaaa', 'acme'))
+    updated = repo.update('aaaaaaaaaaaa', lambda s: s.model_copy(update={'title': 'Spring'}))
+    assert repo.get('aaaaaaaaaaaa') == updated
+    assert updated.title == 'Spring'
+    with pytest.raises(KeyError):
+        repo.update('bbbbbbbbbbbb', lambda s: s)

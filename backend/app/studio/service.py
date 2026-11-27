@@ -213,19 +213,21 @@ def record(
             cost=turn.cost,
         )
     )
-    title = session.title
-    if title == UNTITLED and turn.status != 'failed':
-        first_line = next(iter(turn.message.strip().splitlines()), '')
-        title = first_line[:TITLE_CHARS] or f'Comments on {len(turn.comments)} Sections'
-    updated = session.model_copy(
-        update={
-            'title': title,
-            'turns': [*session.turns, turn],
-            'revisions': [*session.revisions, *([revision] if revision else [])],
-        }
-    )
-    sessions.save(updated)
-    return updated
+
+    def change(stored: Session) -> Session:
+        title = stored.title
+        if title == UNTITLED and turn.status != 'failed':
+            first_line = next(iter(turn.message.strip().splitlines()), '')
+            title = first_line[:TITLE_CHARS] or f'Comments on {len(turn.comments)} Sections'
+        return stored.model_copy(
+            update={
+                'title': title,
+                'turns': [*stored.turns, turn],
+                'revisions': [*stored.revisions, *([revision] if revision else [])],
+            }
+        )
+
+    return sessions.update(session.id, change)
 
 
 def failure_message(error: Exception) -> str:

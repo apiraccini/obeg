@@ -1,9 +1,9 @@
-import threading
 from pathlib import Path
 
 from pydantic import ValidationError
 
 from app.domain.cost import CostEntry
+from app.storage.files import lock_for
 
 
 class CostLog:
@@ -12,7 +12,7 @@ class CostLog:
     def __init__(self, path: Path) -> None:
         self.path = path
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self._lock = threading.Lock()
+        self._lock = lock_for(path)
 
     def append(self, entry: CostEntry) -> None:
         with self._lock, self.path.open('a', encoding='utf-8') as file:
