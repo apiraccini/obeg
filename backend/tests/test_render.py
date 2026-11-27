@@ -1,4 +1,5 @@
 from datetime import timedelta
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -7,8 +8,11 @@ from app.domain.brand import Brand, BrandDetails, BrandImage
 from app.domain.colour import contrast
 from app.domain.design_system import ButtonStyle, DesignSystem, Font
 from app.domain.email import Email
+from app.rendering import look
 from app.rendering.look import NEAR_BLACK, NEAR_WHITE, fingerprint, look_for
 from app.rendering.render import render_email, render_section, social_name
+from app.storage.brand_files import BrandFiles
+from app.storage.brands import JsonBrandRepository
 from tests.helpers import NOW, VALID, colour, learned_brand, section, style
 
 LOGO = BrandImage(id='img-logo', url='https://acme.test/logo.png', label='logo', alt_text='Acme')
@@ -279,3 +283,24 @@ def test_the_footer_speaks_the_brands_language() -> None:
     )
     html = render_email(EMAIL, italian.model_copy(update={'details': details}), preview=False)
     assert 'Ricevi questa email da Acme. <a' in html and '>Annulla iscrizione</a>' in html
+
+
+@pytest.mark.parametrize(
+    ('inline', 'stored', 'src'),
+    [
+        (False, True, '/api/brands/acme/images/img-0000c0de.png'),
+        (True, True, 'data:image/png;base64,cG5n'),
+        (True, False, None),
+    ],
+    ids=['preview serves it', 'sent inlines it', 'file gone'],
+)
+def test_crops_are_served_in_the_preview_and_inlined_when_sent(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, inline: bool, stored: bool, src: str | None
+) -> None:
+    files = BrandFiles(JsonBrandRepository(tmp_path))
+    if stored:
+        files.save_image('acme', 'img-0000c0de', b'png')
+    monkeypatch.setattr(look, 'get_brand_files', lambda: files)
+    crop = BrandImage(id='img-0000c0de', origin='crop', label='logo', alt_text='Acme')
+    found = look_for(learned_brand().model_copy(update={'images': [crop]}), inline_crops=inline)
+    assert (found.images['img-0000c0de'].url if src else found.images) == (src or {})

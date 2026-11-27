@@ -11,8 +11,8 @@ from app.main import app
     ('variable', 'value', 'field', 'expected'),
     [
         ('OBEG_STUDIO_MODEL', 'openrouter:x/y', 'studio_model', 'openrouter:x/y'),
-        ('OBEG_CHROME_NO_SANDBOX', '1', 'chrome_no_sandbox', True),
-        ('OBEG_CHROME_PATH', '/opt/chrome', 'chrome_path', Path('/opt/chrome')),
+        ('OBEG_BROWSER_TIMEOUT_SECONDS', '5', 'browser_timeout_seconds', 5),
+        ('OBEG_DATA_DIR', '/srv/data', 'data_dir', Path('/srv/data')),
         ('OBEG_WEBSITE_WINDOW', '[800, 600]', 'website_window', (800, 600)),
     ],
 )
@@ -50,5 +50,4 @@ def test_public_config_has_the_upload_limits(
 
 def test_default_paths_are_anchored_to_the_backend_package() -> None:
     settings = Settings(_env_file=None)
-    assert (settings.chrome_dir.parent / 'app' / 'config.py').exists()
-    assert (settings.frontend_dir.parents[1] / 'backend' / 'app').exists()
+    assert (settings.frontend_dir.parents[1] / 'backend' / 'app' / 'config.py').exists()

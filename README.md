@@ -12,7 +12,7 @@ Solution for the AI Engineer [assignment](https://github.com/textyess/AI-email-a
 
 ### Develop
 - Also needs [bun](https://bun.sh) and [prek](https://github.com/j178/prek) (`uv tool install prek`).
-- `just setup`: dependencies, Chrome headless shell, git hooks and a `.env` to fill in.
+- `just setup`: dependencies, Playwright's Chromium headless shell, git hooks and a `.env` to fill in.
 - `just dev`: backend and frontend with hot reload, on http://localhost:5173.
 - `just check`: lint and type checks.
 - `just test`: tests with the coverage floor.
@@ -24,7 +24,7 @@ Solution for the AI Engineer [assignment](https://github.com/textyess/AI-email-a
 
 ## Stack
 - Backend: Python 3.14, FastAPI, Pydantic AI over OpenRouter, pydantic-settings, Jinja2.
-- Brand sources: Chrome headless shell, Beautiful Soup, LiteParse + LibreOffice.
+- Brand sources: Playwright (Chromium headless shell), Beautiful Soup, LiteParse + LibreOffice.
 - Frontend: React 19, TypeScript, Vite, React Router, TanStack Query; built with bun.
 - Storage: JSON files in `data/`.
 - Tooling: uv, ruff, ty, pytest, Biome, prek, just, Docker Compose.

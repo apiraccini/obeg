@@ -79,7 +79,7 @@ The short, user-facing explanation of why a Section looks or reads the way it do
 _Avoid_: reasoning, explanation, thoughts
 
 **Cost**:
-The tokens, dollars and seconds one model-backed step took: learning one Brand source, or one Turn.
+The tokens, dollars and seconds one model-backed step took: one Turn (Learn, Setup chat or Studio).
 _Avoid_: usage, spend, price
 
 ## Screens

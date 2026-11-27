@@ -40,14 +40,15 @@ class Cost(BaseModel):
 
 
 class CostEntry(BaseModel):
-    """One line of `data/costs.jsonl`: a learned or failed Brand source, or a Turn."""
+    """One line of `data/costs.jsonl`: a Session Turn, a Setup Turn, or (before the
+    Learning agent) one learned Brand source."""
 
     at: datetime
-    kind: Literal['source', 'turn']
+    kind: Literal['source', 'turn', 'setup']
     brand_id: str
     session_id: str | None = None
     ref: str
-    """The Brand source's URL or file name, or the Turn's id."""
+    """The Turn's id, or the Brand source's URL or file name."""
     outcome: Literal['learned', 'completed', 'stopped', 'failed']
     model: str
     cost: Cost

@@ -15,12 +15,12 @@ Work items for obeg. Due Monday 2026-11-30.
 - [x] Dev brand set: 5 Brand sources, mostly website URLs plus a document or two, with contrasting identities; the README demo brands come from here
 - [x] Learn a brand (Setup)
   - [x] Domain model (Brand, Design system) + JSON storage
-  - [x] Website reader: fetch, parse, image URLs, style hints, screenshot, Chrome in Docker
+  - [x] Website reader: fetch, parse, image URLs, style hints, screenshot, headless browser in Docker
   - [x] Document reader: LiteParse + LibreOffice for PDF, images, HTML emails; LibreOffice in Docker
-  - [x] Extraction per source: one vision call with structured output, then checks (hex, contrast, logo exists; 1 retry)
+  - [x] Extraction per source: one vision call with structured output, then checks (hex, contrast, logo exists; 1 retry); replaced by the Learning agent below
   - [x] Learning service: sources in precedence order, source tags stamped by code, Corrections kept, failed source keeps the Design system
   - [x] API: create Brand, upload sources, Learn with SSE progress events; `data/` volume in compose
-  - [x] Setup UI: brand picker, URL, file drop with Brand guideline checkbox (a tip explains precedence), progress log, Design system view with source badges, Brand details
+  - [x] Setup UI: brand picker, URL, file drop with Brand guideline checkbox (a tip explains precedence), live step line, Design system view with source badges, Brand details
   - [x] App look: light and dark theme
 - [x] Studio
   - [x] Settings: one pydantic-settings object for every tunable, overridable by `OBEG_*` env vars; public limits at `GET /api/config`
@@ -46,42 +46,28 @@ Work items for obeg. Due Monday 2026-11-30.
   - [x] Rationale describes the Section, not the edit; `just dev` loads `.env`
 - [x] Demo brands: the 4 dev brands learned clean locally (`data/` is gitignored)
 - [x] README media in `assets/`: a video of both screens (GIF), then two screenshots side by side, three different Brands
-- [ ] Browser: Playwright replaces the Chrome headless shell everywhere
-  - [ ] One `browser` module: shared browser from the app lifespan, fresh context per use
-  - [ ] Website reader, Studio `view_email` and setup (`just setup`, Dockerfile) on it; remove the Chrome settings and scripts
-  - [ ] ADR 0006 numbers: image size measured
-- [ ] Brand folder storage
-  - [ ] `data/brands/<id>/{brand.json, memory.md, setup.json, images/}`; old files move on first load
-  - [ ] Per-file lock on every read-modify-write
-- [ ] Users
-  - [ ] User domain, `data/users/`, API
-  - [ ] Header picker ("Working as", "New user"), choice kept in the browser and sent with requests
-  - [ ] Session `user_id` (default "Demo"), Studio lists the User's own Sessions
-- [ ] Learning agent (ADR 0009)
-  - [ ] `ref` on Sourced; precedence across Turns by code; Corrections never overwritten
-  - [ ] Tools `view_page`, `read_document`, `update_design_system`, `reject_source`; checks as ModelRetry
-  - [ ] Budget per Turn in Settings, step streaming, rollback on failure or Stop
-  - [ ] Cropped images in the Brand folder, served for the preview, inlined in the download with a warning
-  - [ ] Cost and quality recorded on 2 Brands
-- [ ] Setup chat
-  - [ ] First Learn: sources form, live Design system, compact step line
-  - [ ] "Chat with the agent" once a Design system exists; chat left, live Design system right; Turns record their User
-  - [ ] `ref` badges on fields
-- [ ] Corrections by form
-  - [ ] `PATCH /api/brands/<id>/design-system`, stamped `correction`/`you`, contrast warning, 409 during a Turn
-  - [ ] Pencil per field with inline editors
-- [ ] Memory (ADR 0010)
-  - [ ] Memory repository (cap 1500, lock), `GET`/`PUT` API
-  - [ ] Studio agent `edit_memory`, Memory in instructions, `memory_updated` event, "Memory updated" chat marker
-  - [ ] Studio Memory popover (editable), read-only under Brand details in Setup
-- [ ] Browser test in Docker: learn a Brand from URL plus PDF, correct by form and chat, switch User, two Emails with Memory, reload
-- [ ] Update diagrams (general, learning, studio) and list README media to regenerate
-- [ ] README: skeleton and fixed parts written together and committed, then final filling
+- [x] Browser: one shared Playwright browser replaces the Chrome headless shell for site reading, the agents and the Email screenshot
+- [x] Brand folders: each Brand keeps its design, chat, Memory and images in one folder; old files move on first start; concurrent writes are locked
+- [x] Users: pick who you are in the header, add a new user; Brands are shared, each User sees their own Emails
+- [x] Learning agent (ADR 0009)
+  - [x] One agent per Learn: browses the site and reads documents only as far as needed, then fills the Design system
+  - [x] Every value shows where it came from (page or document page); a Correction is never overwritten
+  - [x] Limits per run (pages, requests, tokens); a failed or stopped run leaves the Design system as it was
+  - [x] Logos or images without a file are cropped from the page and kept with the Brand
+  - [x] Cost and quality checked on 2 Brands
+- [x] Setup chat
+  - [x] First Learn: the Design system fills in live, with a step line showing what the agent is doing
+  - [x] Afterwards, "Chat with the agent" to correct the Design system in plain words
+- [x] Corrections by form: a pencil on every field; a low-contrast colour gets a warning, not a block
+- [x] Memory (ADR 0010): the Studio agent saves a Brand's lasting preferences ("no emojis", "short subject lines"); visible and editable in Studio, read-only in Setup
+- [x] Browser test in Docker with two Brands: learn from URL and PDF, correct by form and by chat, switch User, two Emails with Memory applied, reload
+- [x] Diagrams of each part updated; README media regenerated
+- [ ] README: skeleton and fixed parts, then review
 - [ ] Evaluation plan (design only)
 
 ## Stretch (from the assignment)
-- [ ] Learning loop: keep the user's preferences from edits and apply them to the next Email (see Memory)
-- [ ] Corrections: edit the Design system in Setup before the first Email (see Corrections by form and Setup chat)
+- [x] Learning loop: keep the user's preferences from edits and apply them to the next Email (see Memory)
+- [x] Corrections: edit the Design system in Setup before the first Email (see Corrections by form and Setup chat)
 - [x] Screenshot check: the agent renders the Email, looks at it and fixes what is off-brand
 - [x] Sources disagree: precedence decides which wins (ADR 0003)
 - [ ] Test send to a real inbox

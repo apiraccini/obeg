@@ -3,8 +3,7 @@ import pytest
 
 from app.domain.colour import contrast
 from app.learning.checks import contrast_problems, loads_as_image
-from app.learning.merge import merge
-from tests.helpers import NOW, colour, extraction, new_brand
+from tests.helpers import colour, new_brand, written
 
 pytestmark = pytest.mark.anyio
 
@@ -18,21 +17,21 @@ def test_contrast_is_the_wcag_ratio_in_either_order(a: str, b: str, ratio: float
 
 
 def test_contrast_problems_only_for_pairs_this_source_changed() -> None:
-    grey_on_white = {'text': colour('#999999'), 'background': colour('#ffffff')}
-    grey = merge(new_brand(), extraction(colours=grey_on_white), 'document', NOW)
+    grey_on_white = {'colours.text': colour('#999999'), 'colours.background': colour('#ffffff')}
+    grey = written(new_brand(), grey_on_white, 'document')
     assert contrast_problems(new_brand().design_system, grey.design_system) == [
         'text #999999 on background #ffffff has contrast 2.8:1, below 4.5:1.'
     ]
-    red = merge(grey, extraction(colours={'primary': colour('#c8102e')}), 'website', NOW)
+    red = written(grey, {'colours.primary': colour('#c8102e')})
     assert contrast_problems(grey.design_system, red.design_system) == []
-    again = merge(grey, extraction(colours=grey_on_white), 'document', NOW)
+    again = written(grey, grey_on_white, 'document')
     assert contrast_problems(grey.design_system, again.design_system) == []
 
 
 @pytest.mark.parametrize(('fill', 'problem'), [('#e8590c', False), ('#ff6a00', True)])
 def test_button_labels_need_3_to_1(fill: str, problem: bool) -> None:
-    buttons = {'button_text': colour('#ffffff'), 'button_background': colour(fill)}
-    brand = merge(new_brand(), extraction(colours=buttons), 'website', NOW)
+    buttons = {'colours.button_text': colour('#ffffff'), 'colours.button_background': colour(fill)}
+    brand = written(new_brand(), buttons)
     assert bool(contrast_problems(new_brand().design_system, brand.design_system)) is problem
 
 

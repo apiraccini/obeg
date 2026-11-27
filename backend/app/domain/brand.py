@@ -18,9 +18,12 @@ class BrandDetails(BaseModel):
 
 class BrandImage(BaseModel):
     id: str
-    url: HttpUrl
+    url: HttpUrl | None = None
+    """None for a crop, which is a file in the Brand folder."""
+    origin: Literal['website', 'crop'] = 'website'
     label: str
     alt_text: str
+    ref: str | None = None
 
 
 class BrandSource(BaseModel):
@@ -30,6 +33,10 @@ class BrandSource(BaseModel):
     learned_at: datetime
     status: Literal['learned', 'failed']
     error: str | None = None
+    pages: int | None = None
+    """Documents only."""
+    preview: str | None = None
+    """Documents only: the start of the text, listed to the Learning agent."""
 
 
 class Brand(BaseModel):

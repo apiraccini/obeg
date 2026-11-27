@@ -3414,7 +3414,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       body { background: #ffffff !important; padding: 0; }
       .container { max-width: none; }
       .toolbar, .diagram-nav, .focus-chip, .archify-toast, .no-print { display: none !important; }
-
+      
       .diagram-container, .card { box-shadow: none; border-color: #e2e8f0; }
       .diagram-container { --archify-nav-reserve: 0px !important; }
       html[data-preset="signal-flow"] .diagram-container,
@@ -4839,24 +4839,24 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       .route-journey-controls button { min-height: 2.75rem; }
       .route-probe-status { padding: 0.05rem 0.48rem 0.38rem; }
       .route-probe-node { max-width: 7.5rem; }
-
-
-
-
-
-
-
-
-
-
-
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
+      
       html[data-embed="true"][data-share-playback="true"] .diagram-container {
         padding-top: 4.25rem;
       }
       html[data-embed="true"][data-share-moment="true"] .diagram-container {
         padding-top: 4.25rem;
       }
-
+      
       .cards {
         grid-template-columns: 1fr;
         margin-top: 1rem;
@@ -4899,7 +4899,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         text-overflow: ellipsis;
         white-space: nowrap;
       }
-
+      
       html[data-present="true"]:not([data-embed="true"]) .diagram-container { padding: 0.5rem 0.5rem 3.75rem; }
       html[data-present="true"]:not([data-embed="true"]) .diagram-container[data-wide-diagram="true"] > svg {
         width: 720px;
@@ -5958,7 +5958,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       .semantic-lens,
       .diagram-guide,
       .overview-map-live { animation: none !important; }
-
+      
       .intent-trace-flow {
         animation: none !important;
         stroke-dasharray: none;
@@ -6172,14 +6172,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       </div>
     </div>
 
-    <script id="archify-explanations-data" type="application/json">{"ui":"Chat on the left, preview iframe on the right; patches the preview row by row from SSE events.","api":"One Turn at a time per Session; streams events; saves the Turn, the Revision and a cost entry at the end.","agent":"Instructions hold the Design system, Brand details and images, and the current Revision; earlier Turns arrive compacted (ADR 0008).","render":"Turns full or partial Sections into email-safe HTML; the same code renders the preview and the download (ADR 0007)."}</script>
+    <script id="archify-explanations-data" type="application/json">{"ui":"Chat on the left, preview iframe on the right; patches the preview row by row from SSE events.","api":"One Turn at a time per Session; streams events; saves the Turn (with its User), the Revision and a cost entry at the end.","agent":"Instructions hold the Design system, Brand details and images, the Brand's Memory and the current Revision; earlier Turns arrive compacted (ADR 0008, 0010). Precedence: this Turn's request, then Memory, then the Design system.","render":"Turns full or partial Sections into email-safe HTML; the same code renders the preview and the download (ADR 0007).","memory":"The Brand's lasting email preferences, shared by all Users. Edited by edit_memory(old, new); over the cap the agent must prune."}</script>
 
 
     <script id="archify-i18n-data" type="application/json">{"locale":"en","messages":{"viewer.kind.frontend":"Frontend","viewer.kind.backend":"Backend","viewer.kind.database":"Database","viewer.kind.cloud":"Cloud","viewer.kind.security":"Security","viewer.kind.messagebus":"Message bus","viewer.kind.external":"External","viewer.kind.neutral":"Neutral","viewer.kind.node":"Node","viewer.kind.start":"Start","viewer.kind.active":"Active","viewer.kind.waiting":"Waiting","viewer.kind.decision":"Decision","viewer.kind.success":"Success","viewer.kind.failure":"Failure","viewer.toolbar.actions":"Diagram actions","viewer.diagnosis.button":"Code Analysis","viewer.diagnosis.title":"Architecture Diagnosis","viewer.diagnosis.local":"Built into Archify, runs locally","viewer.diagnosis.starMapTitle":"Radial star map","viewer.diagnosis.starMap":"Explore dependencies across files and functions in a radial star map.","viewer.diagnosis.modelTitle":"Rotatable 3D model","viewer.diagnosis.model":"Rotate a 3D model to see how modules connect.","viewer.diagnosis.countsTitle":"Issues per component","viewer.diagnosis.counts":"See issue counts on each component in this diagram, including the most crowded areas, dependency cycles, and dependencies the diagram doesn’t show.","viewer.diagnosis.findingsTitle":"Source and AI fixes","viewer.diagnosis.findings":"Open the source behind each finding and hand it to an AI as a fix task.","viewer.diagnosis.ask":"Ask your AI assistant:","viewer.diagnosis.prompt":"Use Archify to create an architecture diagram for this project and start Architecture Diagnosis.","viewer.diagnosis.copy":"Copy prompt","viewer.theme.toggle.title":"Toggle theme (T)","viewer.theme.toggle":"Toggle color theme","viewer.theme.dark":"Dark","viewer.theme.light":"Light","viewer.preset.choose.title":"Choose visual style (S cycles)","viewer.preset.choose":"Choose visual style","viewer.preset.style":"Style","viewer.preset.menu":"Visual style","viewer.preset.identity":"Visual identity","viewer.preset.cycles":"to cycle","viewer.preset.classic":"Classic","viewer.preset.classic.short":"Classic","viewer.preset.classic.hint":"Stable technical default","viewer.preset.flow":"Signal Flow","viewer.preset.flow.short":"Flow","viewer.preset.flow.hint":"Motion-forward presentation","viewer.preset.blueprint":"Blueprint","viewer.preset.blueprint.hint":"Engineering review","viewer.preset.editorial":"Editorial","viewer.preset.editorial.hint":"Publication and launch notes","viewer.preset.badge.signalFlow":"SIGNAL FLOW","viewer.preset.badge.blueprint":"BLUEPRINT / REV 01","viewer.preset.badge.editorial":"EDITORIAL / FIELD NOTE","viewer.preset.badge.editorialPlate":"ARCHIFY / PLATE 04","viewer.preset.current":"Visual style: {style}. Choose visual style","viewer.motion.live":"Live","viewer.motion.still":"Still","viewer.motion.pause":"Pause motion","viewer.motion.resume":"Resume motion","viewer.motion.reduced":"Motion paused by reduced-motion preference","viewer.motion.hidden":"Motion paused while this page is hidden","viewer.motion.yielding":"Pause motion; currently yielding to {owner}","viewer.motion.yielding.title":"Live preview enabled · yielding to {owner}","viewer.owner.route":"Route Probe","viewer.owner.lens":"Semantic Lens","viewer.owner.relationship":"Relationship Preview","viewer.owner.intent":"Intent Trace","viewer.owner.focus":"semantic focus","viewer.owner.legend":"legend preview","viewer.owner.reader":"reader interaction","viewer.present.enter":"Enter presentation stage","viewer.present.enter.title":"Presentation stage (F)","viewer.present.exit":"Exit presentation stage","viewer.present.exit.title":"Exit presentation stage (F or Escape)","viewer.present.present":"Present","viewer.present.exit.label":"Exit","viewer.export.button":"Export","viewer.export.button.title":"Export diagram (E)","viewer.export.diagram":"Export diagram","viewer.export.menu":"Export","viewer.export.subtitle":"Portable, clean outputs","viewer.export.share":"Share","viewer.export.shareCard":"Share Card","viewer.export.routeShareCard":"Route Share Card","viewer.export.reachShareCard":"Reach Share Card","viewer.export.copyDiagram":"Copy diagram","viewer.export.clipboardPng":"PNG to clipboard","viewer.export.raster":"Raster images","viewer.export.image":"Image","viewer.export.lossless":"Lossless image","viewer.export.compact":"Compact image","viewer.export.modern":"Modern image","viewer.export.vectorMotion":"Vector and motion","viewer.export.vectorMotion.heading":"Vector \u0026 motion","viewer.export.editable":"Editable vector","viewer.export.svg.auto":"SVG · Auto","viewer.export.svg.auto.hint":"Matches host theme","viewer.export.svg.light":"SVG · Light","viewer.export.svg.light.hint":"Always light","viewer.export.svg.dark":"SVG · Dark","viewer.export.svg.dark.hint":"Always dark","viewer.export.motion6s":"6s motion","viewer.export.unsupported":"Not supported by this browser","viewer.export.clipboardUnsupported":"Clipboard image write not supported by this browser","viewer.export.clipboardUnsupported.short":"Clipboard image write not supported in this browser.","viewer.export.motionUnavailable":"Motion capture unavailable in this browser","viewer.export.webmUnavailable":"WebM unavailable in this browser","viewer.export.failed":"Export failed: {message}","viewer.export.unknownVariant":"Unknown Share Card variant: {variant}","viewer.export.routeRequired":"Trace a route before exporting a Route Share Card","viewer.export.reachRequired":"Trace authored reach before exporting a Reach Share Card","viewer.export.unknown":"unknown","viewer.export.routeFailed":"Route Share Card export failed: {message}","viewer.export.reachFailed":"Reach Share Card export failed: {message}","viewer.export.copyFailed":"Copy failed: {message}","viewer.export.copiedPng":"Copied PNG to clipboard","viewer.export.downloadedRoute":"Downloaded Route Share Card","viewer.export.downloadedReach":"Downloaded Reach Share Card","viewer.export.downloadedWebm":"Downloaded WebM","viewer.export.recording":"Recording 6 seconds of motion…","viewer.export.card.routeSummary.one":"Path: {source} → {target} · {count} step","viewer.export.card.routeSummary.other":"Path: {source} → {target} · {count} steps","viewer.export.card.reachSummary":"Authored {direction} from {origin} · {nodes} · {links} · max {hops}","viewer.export.card.node.one":"{count} node","viewer.export.card.node.other":"{count} nodes","viewer.export.card.link.one":"{count} link","viewer.export.card.link.other":"{count} links","viewer.export.card.hop.one":"{count} hop","viewer.export.card.hop.other":"{count} hops","viewer.export.card.routeBadge":"ARCHIFY · ROUTE · {hops}","viewer.export.card.reachBadge":"ARCHIFY · {direction} REACH","viewer.export.direction.upstream":"Upstream","viewer.export.direction.downstream":"Downstream","viewer.export.error.canvasUnavailable":"Canvas unavailable for {label}","viewer.export.error.contextUnavailable":"2D canvas context unavailable for {label}","viewer.export.error.toBlobUnavailable":"canvas.toBlob unavailable for {label}","viewer.export.error.toBlobNull":"canvas.toBlob returned no data for {label}","viewer.export.error.variantsCombined":"Share Card variants cannot be combined","viewer.export.error.viewerState":"Share Card export could not remove temporary viewer state","viewer.export.error.routeState":"Route Card export could not preserve the resolved route safely","viewer.export.error.reachState":"Reach Card export could not preserve authored reach safely","viewer.export.error.webmRequirements":"WebM motion export requires a trace animation and browser MediaRecorder support","viewer.export.error.mediaRecorder":"MediaRecorder failed","viewer.export.error.emptyWebm":"MediaRecorder produced an empty WebM","viewer.export.error.webmBackground":"SVG background could not be loaded for WebM export","viewer.guide.title":"Explore this system","viewer.focus.selectedNodes":"{count} selected nodes","viewer.guide.eyebrow":"Diagram guide","viewer.guide.close":"Close diagram guide","viewer.guide.inspecting":"Inspecting compiled semantics","viewer.guide.actions":"Diagram exploration actions","viewer.guide.find":"Find any node","viewer.guide.find.hint":"Search labels, responsibilities, kinds, and stable IDs.","viewer.guide.route":"Trace a route","viewer.guide.route.aria":"Trace a directed route","viewer.guide.route.hint":"Ask how two semantic nodes connect in authored direction.","viewer.guide.map":"See the whole system","viewer.guide.map.hint":"Open Semantic Radar with a live viewport and stable nodes.","viewer.guide.lens":"Compare semantic kinds","viewer.guide.lens.hint":"Count roles, reveal their traffic, and compare direct authored links.","viewer.guide.present":"Enter Presentation Stage","viewer.guide.present.hint":"Give the live diagram the viewport without changing export.","viewer.guide.shortcuts":"Additional keyboard shortcuts","viewer.guide.shortcut.export":"Export","viewer.guide.shortcut.theme":"Theme","viewer.guide.shortcut.style":"Style","viewer.guide.shortcut.reset":"Reset","viewer.guide.shortcut.zoomIn":"Zoom in","viewer.guide.shortcut.zoomOut":"Zoom out","viewer.guide.shortcut.close":"Close","viewer.guide.credit":"Find Archify useful? A star on GitHub helps","viewer.guide.star":"Star","viewer.feedback.label":"Feedback and support","viewer.feedback.tagline":"Turn anything you want to understand, plan, or share into an interactive visual.","viewer.feedback.trigger":"Feedback","viewer.feedback.issue":"Open an issue","viewer.feedback.issueHint":"Bug report or suggestion","viewer.feedback.email":"Send email","viewer.feedback.copyEmail":"Copy email address","viewer.feedback.starPrompt":"If Archify helped you","viewer.feedback.star":"Star","viewer.feedback.starLabel":"Star Archify on GitHub","viewer.feedback.starTitle":"Support Archify on GitHub","viewer.feedback.starBody":"Every star helps us keep building and sharing it openly.","viewer.guide.facts":"{nodes} · {relationships}","viewer.guide.fact.node.one":"{count} semantic node","viewer.guide.fact.node.other":"{count} semantic nodes","viewer.guide.fact.relationship.one":"{count} relationship","viewer.guide.fact.relationship.other":"{count} relationships","viewer.guide.open":"Open diagram guide","viewer.finder.title":"Find a node","viewer.finder.close":"Close node finder","viewer.finder.placeholder":"Search labels or IDs","viewer.finder.search":"Search diagram nodes","viewer.finder.results":"Diagram nodes","viewer.finder.empty":"No matching nodes","viewer.finder.result.focus":"Focus {label}","viewer.finder.result.routeStart":"Choose {label} as route start","viewer.finder.result.routeTarget":"Choose {label} as route destination, {links}","viewer.finder.status.empty":"No matching nodes","viewer.finder.status.count.one":"{count} matching node","viewer.finder.status.count.other":"{count} matching nodes","viewer.finder.noun.nodes":"nodes","viewer.finder.link.one":"{count} link","viewer.finder.link.other":"{count} links","viewer.finder.result.focus.one":"Focus {label}, {count} related connection","viewer.finder.result.focus.other":"Focus {label}, {count} related connections","viewer.finder.status.filtered":"{visible} of {available} {noun}","viewer.finder.status.all":"{available} {noun}","viewer.passport.eyebrow":"Semantic passport","viewer.passport.metadata":"Node metadata","viewer.passport.evidence":"Verified source evidence","viewer.passport.verified":"Verified source","viewer.passport.verificationScope":"Verified against local Git at the pinned revision. Remote access has not been checked.","viewer.passport.payload":"Payload","viewer.passport.payload.role.request":"Request","viewer.passport.payload.role.response":"Response","viewer.passport.payload.role.flow":"Flow","viewer.passport.payload.diff":"{added} added · {removed} removed · {modified} changed · {unchanged} unchanged","viewer.passport.payload.unchanged":"{count} unchanged fields","viewer.passport.payload.sample":"Sample payload (read-only)","viewer.passport.payload.after":"Payload after this change (read-only)","viewer.passport.payload.before":"Payload before this change (read-only)","viewer.passport.payload.field.added":"Added {path}: {after}","viewer.passport.payload.field.removed":"Removed {path}: {before}","viewer.passport.payload.field.modified":"Changed {path}: {before} → {after}","viewer.passport.payload.field.unchanged":"{path}: {after}","viewer.passport.reach":"Authored reach","viewer.passport.reach.trace":"Trace authored reachability","viewer.passport.upstream":"Upstream","viewer.passport.downstream":"Downstream","viewer.passport.upstream.trace":"Trace upstream authored reachability","viewer.passport.downstream.trace":"Trace downstream authored reachability","viewer.passport.close":"Close semantic passport","viewer.passport.move":"Move semantic passport. Drag, use arrow keys, or press Home to reset.","viewer.passport.copy":"Copy link","viewer.passport.copy.focus":"Copy link to focused node","viewer.passport.relations":"Relations","viewer.passport.relations.show":"Show connected relationships","viewer.passport.relations.hide":"Hide connected relationships","viewer.passport.relations.list":"Connected relationships","viewer.passport.copyRelation":"Copy relation","viewer.passport.copyNode":"Copy node","viewer.passport.copyPinned":"Copy link to pinned relationship","viewer.passport.copySource":"Copy link to source node","viewer.passport.copy.focused.success":"Focused node link copied","viewer.passport.copy.pinned.success":"Pinned relationship link copied","viewer.passport.copy.focused.failed":"Could not copy focused node link","viewer.passport.copy.pinned.failed":"Could not copy pinned relationship link","viewer.passport.relationship.none":"No connected relationships","viewer.passport.relationship.count.one":"{count} relation","viewer.passport.relationship.count.other":"{count} relations","viewer.passport.relationship.show.one":"Show {count} connected relationship","viewer.passport.relationship.show.other":"Show {count} connected relationships","viewer.passport.relationship.summary":"{out} outgoing · {in} incoming{loops}","viewer.passport.relationship.loops":" · {count} loop","viewer.passport.relationship.explorer":"Direct relationship explorer","viewer.passport.relationship.help":"Use arrow keys to explore relationships. Press Enter or Space to pin details; Escape clears.","viewer.passport.relationship.loopsBack":"loops back","viewer.passport.relationship.connectsTo":"connects to","viewer.passport.relationship.connectsFrom":"connects from","viewer.passport.relationship.pinned":"Pinned relationship · {from} → {to} · {label}","viewer.passport.relationship.inspect":"Inspect relationship {index} of {total}: {from} to {to}, {label}. Press Enter for details.","viewer.passport.relationship.group.out":"Outgoing","viewer.passport.relationship.group.in":"Incoming","viewer.passport.relationship.group.loop":"Self loops","viewer.passport.relationship.row":"{group}: {relationship}, {neighbor}","viewer.passport.relationship.direction.out":"OUT →","viewer.passport.relationship.direction.in":"← IN","viewer.passport.relationship.direction.loop":"LOOP","viewer.passport.sourceCount.one":"{count} verified source reference","viewer.passport.sourceCount.other":"{count} verified source references","viewer.passport.repository.open":"Open verified repository revision {revision}","viewer.passport.source.open":"Open verified source {path} at revision {revision}","viewer.passport.source.openLink":"Open ↗","viewer.passport.reach.upstream.one":"Trace {count} upstream authored node","viewer.passport.reach.upstream.other":"Trace {count} upstream authored nodes","viewer.passport.reach.downstream.one":"Trace {count} downstream authored node","viewer.passport.reach.downstream.other":"Trace {count} downstream authored nodes","viewer.passport.reach.noUpstream":"No upstream authored nodes","viewer.passport.reach.noDownstream":"No downstream authored nodes","viewer.passport.reach.status":"{direction} · {nodes} nodes · {links} links · max {hops} hops","viewer.route.eyebrow":"Path","viewer.route.start":"Click where the path starts","viewer.route.start.find":"Find start","viewer.route.start.find.aria":"Find a route start","viewer.route.copy":"Copy link","viewer.route.copy.aria":"Copy link to traced route","viewer.route.clear":"Clear","viewer.route.clear.aria":"Clear route probe","viewer.route.traced":"Path","viewer.route.pickTwo":"Click two nodes on the diagram","viewer.route.pickOne":"Click a node on the diagram","viewer.route.controls":"Route journey controls","viewer.route.previous":"Previous route position","viewer.route.play":"Play route journey","viewer.route.pause":"Pause route journey","viewer.route.replay":"Replay route journey","viewer.route.next":"Next route position","viewer.route.journey":"Journey","viewer.route.pause.label":"Pause","viewer.route.replay.label":"Replay","viewer.route.overview":"Overview","viewer.route.overview.aria":"Show complete route overview","viewer.route.instructions":"Click a start, then an end. Paths follow the arrows.","viewer.route.destination":"Where does the path from {label} end?","viewer.route.destination.find":"Find target","viewer.route.destination.find.aria":"Find a reachable route destination","viewer.route.differentDestination":"Choose a different destination","viewer.route.distinct":"Pick two different nodes.","viewer.route.unreachable":"Cannot reach {label} from here","viewer.route.unreachable.detail":"{target} cannot be reached from {source} along the arrows. Pick a highlighted node.","viewer.route.start.instructions":"Next, pick the end. Only nodes you can reach will light up.","viewer.route.copy.success":"Traced route link copied","viewer.route.copy.failed":"Could not copy traced route link","viewer.route.position":"Route position {index} of {total}: {label}","viewer.route.step":"Step {index} of {total} · {phase} · {label}","viewer.route.motionRequired":"Automatic journey requires Live motion","viewer.route.trigger.clear":"Clear traced route","viewer.route.overview.status":"{nodes} · {hops} · shortest path","viewer.route.overview.node.one":"{count} node","viewer.route.overview.node.other":"{count} nodes","viewer.route.overview.hop.one":"{count} step","viewer.route.overview.hop.other":"{count} steps","viewer.route.phase.playing":"Playing","viewer.route.phase.complete":"Complete","viewer.route.phase.inspecting":"Inspecting","viewer.route.destination.count.one":"{count} reachable node is highlighted. Click it.","viewer.route.destination.count.other":"{count} reachable nodes are highlighted. Click one.","viewer.route.noOutgoing":"No arrows lead out of this node. Clear it and pick another start.","viewer.route.result.title":"{source} to {target}","viewer.route.finder.source.title":"Choose route start","viewer.route.finder.source.placeholder":"Search route sources","viewer.route.finder.source.empty":"No matching route sources","viewer.route.finder.source.results":"Nodes that can start a route","viewer.route.finder.source.noun":"route sources","viewer.route.finder.source.badge":"start","viewer.route.finder.target.title":"Destination from {label}","viewer.route.finder.target.placeholder":"Search reachable destinations","viewer.route.finder.target.empty":"No matching reachable destinations","viewer.route.finder.target.results":"Reachable route destinations","viewer.route.finder.target.noun":"reachable destinations","viewer.route.hop.one":"{count} hop","viewer.route.hop.other":"{count} hops","viewer.lens.eyebrow":"Semantic lens","viewer.lens.title":"Compare system roles","viewer.lens.close":"Close semantic lens","viewer.lens.instruction":"Choose up to two semantic kinds. One reveals its real traffic; two compare only direct authored relationships.","viewer.lens.kinds":"Semantic kinds","viewer.lens.choose":"Choose a kind to inspect its nodes and touching relationships.","viewer.lens.copy":"Copy link to semantic lens","viewer.lens.clear":"Clear semantic lens","viewer.lens.open":"Open semantic lens","viewer.lens.openActive":"Open active semantic lens","viewer.lens.legend":"Semantic legend","viewer.lens.legend.inspect.one":"Inspect {label}, {count} node","viewer.lens.legend.inspect.other":"Inspect {label}, {count} nodes","viewer.lens.kind.count.one":"{label}, {count} node","viewer.lens.kind.count.other":"{label}, {count} nodes","viewer.lens.compare.one":"{first} → {second}: {forward} · {second} → {first}: {reverse} · {count} direct relationship","viewer.lens.compare.other":"{first} → {second}: {forward} · {second} → {first}: {reverse} · {count} direct relationships","viewer.lens.single":"{nodes} · {relationships} · connected peers remain visible","viewer.lens.node.one":"{count} {label} node","viewer.lens.node.other":"{count} {label} nodes","viewer.lens.relationship.one":"{count} touching relationship","viewer.lens.relationship.other":"{count} touching relationships","viewer.radar.title":"Semantic radar","viewer.radar.building":"Building overview","viewer.radar.openFull":"Open full semantic radar","viewer.radar.open":"Open radar","viewer.radar.close":"Close semantic radar","viewer.radar.surface":"Diagram overview. Click a node to focus it, or use arrow keys to pan.","viewer.radar.click":"Click node","viewer.radar.drag":"Drag to pan","viewer.radar.space":"Semantic radar needs more MAP space.","viewer.radar.nodes":"Semantic diagram radar nodes","viewer.radar.focus":"Focus {label} from Semantic Radar","viewer.radar.status":"{count} nodes · {viewport}","viewer.radar.fullMap":"{count} nodes · full map","viewer.radar.compacted":"Radar compacted to avoid covering the Semantic Passport or MAP controls.","viewer.radar.cancelWaiting":"Cancel semantic radar waiting for more MAP space","viewer.radar.needsSpace":"Semantic radar needs more visible MAP space","viewer.radar.viewport.full":"full map","viewer.radar.viewport.width":"{percent}% width","viewer.radar.viewport.scale":"{percent}% viewport","viewer.nav.controls":"Diagram view controls","viewer.nav.route":"Trace a directed route","viewer.nav.route.title":"Trace route (R)","viewer.nav.route.short":"ROUTE","viewer.nav.radar":"Open semantic radar","viewer.nav.radar.title":"Semantic radar (M)","viewer.nav.radar.short":"MAP","viewer.nav.lens":"Open semantic lens","viewer.nav.lens.title":"Semantic lens (L)","viewer.nav.lens.short":"LENS","viewer.nav.find":"Find a node","viewer.nav.find.title":"Find a node (/)","viewer.outline.title":"Node index","viewer.rail.show":"Notes \u0026 index","viewer.rail.controls":"Side panel","viewer.rail.collapse":"Collapse side panel","viewer.rail.bottom":"Move panel below the diagram","viewer.rail.right":"Move panel beside the diagram","viewer.nav.guide":"Open diagram guide","viewer.nav.guide.title":"Diagram guide (?)","viewer.nav.zoomOut":"Zoom out","viewer.nav.zoomOut.title":"Zoom out (-)","viewer.nav.reset":"Reset diagram view","viewer.nav.reset.title":"Reset view (0)","viewer.nav.read":"READ","viewer.nav.zoomIn":"Zoom in","viewer.nav.zoomIn.title":"Zoom in (+)","viewer.nav.camera":"{hint}. Reset diagram view","viewer.nav.camera.title":"{semantic}{hint} · reset view (0)","viewer.nav.camera.semantic":"Semantic camera active · ","viewer.nav.level.map":"MAP","viewer.nav.level.read":"READ","viewer.nav.level.full":"FULL","viewer.nav.level.auto":"AUTO","viewer.nav.detail.map":"Zoom in to reveal relationship labels and node context","viewer.nav.detail.read":"Zoom in again to reveal tags and annotations","viewer.nav.detail.full":"Full diagram detail","viewer.intent.summary":"{label}. {out} outgoing, {in} incoming{loops}. {total} connections. Press Enter for details.","viewer.intent.loops":", {count} self loop","viewer.common.copied":"Copied","viewer.common.copyFailed":"Copy failed","viewer.common.copyLink":"Copy link","viewer.common.clear":"Clear","viewer.common.close":"Close","viewer.passport.explain":"Explain","viewer.passport.explain.show":"Show the explanation for this node","viewer.passport.explanation":"Explanation","viewer.passport.explanation.back":"{label} explanation. Activate to return to the passport","viewer.passport.explanation.backLink":"Back to passport","viewer.passport.drilldowns":"Child diagrams","viewer.passport.drilldowns.list":"Open a child diagram","viewer.passport.drilldowns.hint":"Ctrl+click or double-click opens the first entry","viewer.passport.drilldowns.open":"Open {label}","viewer.passport.back":"Back to parent","viewer.passport.back.aria":"Return to the parent diagram","viewer.nav.back":"Back","viewer.nav.back.title":"Return to the parent diagram"}}</script>
     <!-- Main Diagram -->
     <div class="diagram-container" data-detail-level="read"
          data-preset-badge-editorial-plate="ARCHIFY / PLATE 04">
-      <svg viewBox="0 0 920 898" data-sequence-column-fit="spread" data-reader-fit="width-first" role="img" lang="en" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="showcase" data-motion-choreography="sequence">
+      <svg viewBox="0 0 920 958" data-sequence-column-fit="spread" data-reader-fit="width-first" role="img" lang="en" aria-labelledby="archify-diagram-title archify-diagram-description" data-animation="trace" data-preset="classic" data-quality-profile="showcase" data-motion-choreography="sequence">
         <title id="archify-diagram-title">obeg Studio: one Turn</title>
         <desc id="archify-diagram-description">A sequence diagram generated by Archify.</desc>
         <!-- Definitions -->
@@ -6207,164 +6207,186 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <!-- Time Segments -->
         <rect data-graph-role="structural-frame" data-composition-frame-kind="segment" data-composition-frame-id="0" x="48" y="150" width="824" height="64" rx="10" class="c-lane" stroke-width="1"/>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="segment" data-composition-frame-id="1" x="48" y="222" width="824" height="338" rx="10" class="c-lane" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="segment" data-composition-frame-id="1" x="48" y="222" width="824" height="404" rx="10" class="c-lane" stroke-width="1"/>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="segment" data-composition-frame-id="2" x="48" y="568" width="824" height="92" rx="10" class="c-lane" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="segment" data-composition-frame-id="2" x="48" y="634" width="824" height="86" rx="10" class="c-lane" stroke-width="1"/>
 
-        <rect data-graph-role="structural-frame" data-composition-frame-kind="segment" data-composition-frame-id="3" x="48" y="668" width="824" height="132" rx="10" class="c-lane" stroke-width="1"/>
+        <rect data-graph-role="structural-frame" data-composition-frame-kind="segment" data-composition-frame-id="3" x="48" y="728" width="824" height="132" rx="10" class="c-lane" stroke-width="1"/>
 
         <!-- Lifelines -->
-        <path d="M 107 142 L 107 802" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
-        <path d="M 228.33333333333331 142 L 228.33333333333331 802" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
-        <path d="M 349.66666666666663 142 L 349.66666666666663 802" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
-        <path d="M 471 142 L 471 802" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
-        <path d="M 592.3333333333333 142 L 592.3333333333333 802" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
-        <path d="M 713.6666666666666 142 L 713.6666666666666 802" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
-        <path d="M 835 142 L 835 802" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
+        <path d="M 105 142 L 105 862" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
+        <path d="M 209.57142857142856 142 L 209.57142857142856 862" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
+        <path d="M 314.1428571428571 142 L 314.1428571428571 862" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
+        <path d="M 418.7142857142857 142 L 418.7142857142857 862" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
+        <path d="M 523.2857142857142 142 L 523.2857142857142 862" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
+        <path d="M 627.8571428571429 142 L 627.8571428571429 862" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
+        <path d="M 732.4285714285714 142 L 732.4285714285714 862" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
+        <path d="M 837 142 L 837 862" class="a-default" stroke-width="0.8" stroke-dasharray="3,7"/>
 
         <!-- Activations -->
-        <rect x="102" y="158" width="10" height="630" rx="3" class="c-mask"/>
-        <rect x="102" y="158" width="10" height="630" rx="3" class="c-frontend" stroke-width="1"/>
-        <rect x="223.33333333333331" y="165" width="10" height="621" rx="3" class="c-mask"/>
-        <rect x="223.33333333333331" y="165" width="10" height="621" rx="3" class="c-backend" stroke-width="1"/>
-        <rect x="344.66666666666663" y="196" width="10" height="490" rx="3" class="c-mask"/>
-        <rect x="344.66666666666663" y="196" width="10" height="490" rx="3" class="c-backend" stroke-width="1"/>
-        <rect x="466" y="236" width="10" height="40" rx="3" class="c-mask"/>
-        <rect x="466" y="236" width="10" height="40" rx="3" class="c-cloud" stroke-width="1"/>
-        <rect x="587.3333333333333" y="368" width="10" height="40" rx="3" class="c-mask"/>
-        <rect x="587.3333333333333" y="368" width="10" height="40" rx="3" class="c-backend" stroke-width="1"/>
-        <rect x="708.6666666666666" y="581" width="10" height="67" rx="3" class="c-mask"/>
-        <rect x="708.6666666666666" y="581" width="10" height="67" rx="3" class="c-external" stroke-width="1"/>
-        <rect x="830" y="708" width="10" height="52" rx="3" class="c-mask"/>
-        <rect x="830" y="708" width="10" height="52" rx="3" class="c-database" stroke-width="1"/>
+        <rect x="100" y="158" width="10" height="690" rx="3" class="c-mask"/>
+        <rect x="100" y="158" width="10" height="690" rx="3" class="c-frontend" stroke-width="1"/>
+        <rect x="204.57142857142856" y="165" width="10" height="681" rx="3" class="c-mask"/>
+        <rect x="204.57142857142856" y="165" width="10" height="681" rx="3" class="c-backend" stroke-width="1"/>
+        <rect x="309.1428571428571" y="196" width="10" height="550" rx="3" class="c-mask"/>
+        <rect x="309.1428571428571" y="196" width="10" height="550" rx="3" class="c-backend" stroke-width="1"/>
+        <rect x="413.7142857142857" y="236" width="10" height="40" rx="3" class="c-mask"/>
+        <rect x="413.7142857142857" y="236" width="10" height="40" rx="3" class="c-cloud" stroke-width="1"/>
+        <rect x="518.2857142857142" y="368" width="10" height="40" rx="3" class="c-mask"/>
+        <rect x="518.2857142857142" y="368" width="10" height="40" rx="3" class="c-backend" stroke-width="1"/>
+        <rect x="727.4285714285714" y="641" width="10" height="67" rx="3" class="c-mask"/>
+        <rect x="727.4285714285714" y="641" width="10" height="67" rx="3" class="c-external" stroke-width="1"/>
+        <rect x="832" y="768" width="10" height="52" rx="3" class="c-mask"/>
+        <rect x="832" y="768" width="10" height="52" rx="3" class="c-database" stroke-width="1"/>
+        <rect x="622.8571428571429" y="562" width="10" height="18" rx="3" class="c-mask"/>
+        <rect x="622.8571428571429" y="562" width="10" height="18" rx="3" class="c-database" stroke-width="1"/>
 
         <!-- Messages -->
         <g data-edge-from="ui" data-edge-to="api" data-edge-label="POST message + comments" data-edge-key="0" data-edge-id="post">
-          <path data-composition-edge-from="ui" data-composition-edge-to="api" data-composition-edge-id="post" data-composition-points="114,165;221.33333333333331,165" d="M 114 165 L 221.33333333333331 165" class="a-emphasis" data-animate="edge" style="--step:0" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-composition-edge-from="ui" data-composition-edge-to="api" data-composition-edge-id="post" data-composition-points="112,165;202.57142857142856,165" d="M 112 165 L 202.57142857142856 165" class="a-emphasis" data-animate="edge" style="--step:0" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         <g data-detail="context">
-          <rect x="85.76666666666667" y="145" width="163.79999999999998" height="18" rx="3" class="c-mask"/>
-          <text x="167.66666666666666" y="155" class="t-edge-emphasis" font-size="11" text-anchor="middle">POST message + comments</text>
+          <rect x="75.38571428571429" y="145" width="163.79999999999998" height="18" rx="3" class="c-mask"/>
+          <text x="157.28571428571428" y="155" class="t-edge-emphasis" font-size="11" text-anchor="middle">POST message + comments</text>
         </g>
         </g>
 
         <g data-edge-from="api" data-edge-to="agent" data-edge-label="run Turn" data-edge-key="1" data-edge-id="run">
-          <path data-composition-edge-from="api" data-composition-edge-to="agent" data-composition-edge-id="run" data-composition-points="235.33333333333331,196;342.66666666666663,196" d="M 235.33333333333331 196 L 342.66666666666663 196" class="a-default" data-animate="edge" style="--step:1" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+          <path data-composition-edge-from="api" data-composition-edge-to="agent" data-composition-edge-id="run" data-composition-points="216.57142857142856,196;307.1428571428571,196" d="M 216.57142857142856 196 L 307.1428571428571 196" class="a-default" data-animate="edge" style="--step:1" stroke-width="1.4" marker-end="url(#arrowhead)"/>
         <g data-detail="context">
-          <rect x="256.6" y="176" width="64.8" height="18" rx="3" class="c-mask"/>
-          <text x="289" y="186" class="t-muted" font-size="11" text-anchor="middle">run Turn</text>
+          <rect x="229.45714285714283" y="176" width="64.8" height="18" rx="3" class="c-mask"/>
+          <text x="261.85714285714283" y="186" class="t-muted" font-size="11" text-anchor="middle">run Turn</text>
         </g>
-        <rect data-detail="context" data-graph-role="message-note-background" x="245.33333333333331" y="203.6" width="83.8" height="38.400000000000006" rx="2" class="c-mask" pointer-events="none"/>
-        <text data-detail="context" x="247.33333333333331" y="214" class="t-muted" font-size="7"><tspan x="247.33333333333331" dy="0">current Revision in</tspan><tspan x="247.33333333333331" dy="11">instructions; past</tspan><tspan x="247.33333333333331" dy="11">Turns compacted</tspan></text>
+        <rect data-detail="context" data-graph-role="message-note-background" x="226.57142857142856" y="203.6" width="54.4" height="38.400000000000006" rx="2" class="c-mask" pointer-events="none"/>
+        <text data-detail="context" x="228.57142857142856" y="214" class="t-muted" font-size="7"><tspan x="228.57142857142856" dy="0">Revision and</tspan><tspan x="228.57142857142856" dy="11">Memory in</tspan><tspan x="228.57142857142856" dy="11">instructions</tspan></text>
         </g>
 
         <g data-edge-from="agent" data-edge-to="model" data-edge-label="request" data-edge-key="2" data-edge-id="ask">
-          <path data-composition-edge-from="agent" data-composition-edge-to="model" data-composition-edge-id="ask" data-composition-points="356.66666666666663,240;464,240" d="M 356.66666666666663 240 L 464 240" class="a-emphasis" data-animate="edge" style="--step:2" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+          <path data-composition-edge-from="agent" data-composition-edge-to="model" data-composition-edge-id="ask" data-composition-points="321.1428571428571,240;411.7142857142857,240" d="M 321.1428571428571 240 L 411.7142857142857 240" class="a-emphasis" data-animate="edge" style="--step:2" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
         <g data-detail="context">
-          <rect x="381.2333333333333" y="220" width="58.199999999999996" height="18" rx="3" class="c-mask"/>
-          <text x="410.3333333333333" y="230" class="t-edge-emphasis" font-size="11" text-anchor="middle">request</text>
+          <rect x="337.3285714285714" y="220" width="58.199999999999996" height="18" rx="3" class="c-mask"/>
+          <text x="366.42857142857144" y="230" class="t-edge-emphasis" font-size="11" text-anchor="middle">request</text>
         </g>
         </g>
 
         <g data-edge-from="model" data-edge-to="agent" data-edge-label="write_section args stream" data-edge-key="3" data-edge-id="args">
-          <path data-composition-edge-from="model" data-composition-edge-to="agent" data-composition-edge-id="args" data-composition-points="464,270;356.66666666666663,270" d="M 464 270 L 356.66666666666663 270" class="a-default" data-animate="edge" style="--step:3" stroke-width="1.4" stroke-dasharray="3,5" marker-end="url(#arrowhead)"/>
+          <path data-composition-edge-from="model" data-composition-edge-to="agent" data-composition-edge-id="args" data-composition-points="411.7142857142857,270;321.1428571428571,270" d="M 411.7142857142857 270 L 321.1428571428571 270" class="a-default" data-animate="edge" style="--step:3" stroke-width="1.4" stroke-dasharray="3,5" marker-end="url(#arrowhead)"/>
         <g data-detail="context">
-          <rect x="321.8333333333333" y="250" width="177" height="18" rx="3" class="c-mask"/>
-          <text x="410.3333333333333" y="260" class="t-muted" font-size="11" text-anchor="middle">write_section args stream</text>
+          <rect x="277.92857142857144" y="250" width="177" height="18" rx="3" class="c-mask"/>
+          <text x="366.42857142857144" y="260" class="t-muted" font-size="11" text-anchor="middle">write_section args stream</text>
         </g>
-        <text data-detail="context" x="368.66666666666663" y="288" class="t-muted" font-size="7"><tspan x="368.66666666666663" dy="0">kind, Rationale, then</tspan><tspan x="368.66666666666663" dy="11">fields, a few</tspan><tspan x="368.66666666666663" dy="11">characters at a time</tspan></text>
+        <text data-detail="context" x="333.1428571428571" y="288" class="t-muted" font-size="7"><tspan x="333.1428571428571" dy="0">kind, Rationale,</tspan><tspan x="333.1428571428571" dy="11">then fields, a</tspan><tspan x="333.1428571428571" dy="11">few characters at</tspan><tspan x="333.1428571428571" dy="11">a time</tspan></text>
         </g>
 
         <g data-edge-from="api" data-edge-to="ui" data-edge-label="text" data-edge-key="4" data-edge-id="text">
-          <path data-composition-edge-from="api" data-composition-edge-to="ui" data-composition-edge-id="text" data-composition-points="221.33333333333331,330;114,330" d="M 221.33333333333331 330 L 114 330" class="a-dashed" data-animate="edge" style="--step:4" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+          <path data-composition-edge-from="api" data-composition-edge-to="ui" data-composition-edge-id="text" data-composition-points="202.57142857142856,330;112,330" d="M 202.57142857142856 330 L 112 330" class="a-dashed" data-animate="edge" style="--step:4" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
         <g data-detail="context">
-          <rect x="148.46666666666667" y="310" width="38.4" height="18" rx="3" class="c-mask"/>
-          <text x="167.66666666666666" y="320" class="t-edge-dashed" font-size="11" text-anchor="middle">text</text>
+          <rect x="138.0857142857143" y="310" width="38.4" height="18" rx="3" class="c-mask"/>
+          <text x="157.28571428571428" y="320" class="t-edge-dashed" font-size="11" text-anchor="middle">text</text>
         </g>
-        <text data-detail="context" x="126" y="348" class="t-muted" font-size="7"><tspan x="126" dy="0">reply deltas: one</tspan><tspan x="126" dy="11">opening line, later</tspan><tspan x="126" dy="11">the wrap-up</tspan></text>
+        <text data-detail="context" x="124" y="348" class="t-muted" font-size="7"><tspan x="124" dy="0">reply deltas: one</tspan><tspan x="124" dy="11">opening line,</tspan><tspan x="124" dy="11">later the wrap-up</tspan></text>
         </g>
 
         <g data-edge-from="api" data-edge-to="render" data-edge-label="partial Section" data-edge-key="5" data-edge-id="partial">
-          <path data-composition-edge-from="api" data-composition-edge-to="render" data-composition-edge-id="partial" data-composition-points="235.33333333333331,372;585.3333333333333,372" d="M 235.33333333333331 372 L 585.3333333333333 372" class="a-default" data-animate="edge" style="--step:5" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+          <path data-composition-edge-from="api" data-composition-edge-to="render" data-composition-edge-id="partial" data-composition-points="216.57142857142856,372;516.2857142857142,372" d="M 216.57142857142856 372 L 516.2857142857142 372" class="a-default" data-animate="edge" style="--step:5" stroke-width="1.4" marker-end="url(#arrowhead)"/>
         <g data-detail="context">
-          <rect x="354.83333333333326" y="352" width="111" height="18" rx="3" class="c-mask"/>
-          <text x="410.33333333333326" y="362" class="t-muted" font-size="11" text-anchor="middle">partial Section</text>
+          <rect x="310.9285714285714" y="352" width="111" height="18" rx="3" class="c-mask"/>
+          <text x="366.4285714285714" y="362" class="t-muted" font-size="11" text-anchor="middle">partial Section</text>
         </g>
         </g>
 
         <g data-edge-from="render" data-edge-to="api" data-edge-label="row HTML" data-edge-key="6" data-edge-id="partial-html">
-          <path data-composition-edge-from="render" data-composition-edge-to="api" data-composition-edge-id="partial-html" data-composition-points="585.3333333333333,402;235.33333333333331,402" d="M 585.3333333333333 402 L 235.33333333333331 402" class="a-default" data-animate="edge" style="--step:6" stroke-width="1.4" stroke-dasharray="3,5" marker-end="url(#arrowhead)"/>
+          <path data-composition-edge-from="render" data-composition-edge-to="api" data-composition-edge-id="partial-html" data-composition-points="516.2857142857142,402;216.57142857142856,402" d="M 516.2857142857142 402 L 216.57142857142856 402" class="a-default" data-animate="edge" style="--step:6" stroke-width="1.4" stroke-dasharray="3,5" marker-end="url(#arrowhead)"/>
         <g data-detail="context">
-          <rect x="377.9333333333333" y="382" width="64.8" height="18" rx="3" class="c-mask"/>
-          <text x="410.33333333333326" y="392" class="t-muted" font-size="11" text-anchor="middle">row HTML</text>
+          <rect x="334.0285714285714" y="382" width="64.8" height="18" rx="3" class="c-mask"/>
+          <text x="366.4285714285714" y="392" class="t-muted" font-size="11" text-anchor="middle">row HTML</text>
         </g>
         </g>
 
         <g data-edge-from="api" data-edge-to="ui" data-edge-label="section_streaming" data-edge-key="7" data-edge-id="stream">
-          <path data-composition-edge-from="api" data-composition-edge-to="ui" data-composition-edge-id="stream" data-composition-points="221.33333333333331,432;114,432" d="M 221.33333333333331 432 L 114 432" class="a-dashed" data-animate="edge" style="--step:7" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+          <path data-composition-edge-from="api" data-composition-edge-to="ui" data-composition-edge-id="stream" data-composition-points="202.57142857142856,432;112,432" d="M 202.57142857142856 432 L 112 432" class="a-dashed" data-animate="edge" style="--step:7" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
         <g data-detail="context">
-          <rect x="105.56666666666666" y="412" width="124.19999999999999" height="18" rx="3" class="c-mask"/>
-          <text x="167.66666666666666" y="422" class="t-edge-dashed" font-size="11" text-anchor="middle">section_streaming</text>
+          <rect x="95.18571428571428" y="412" width="124.19999999999999" height="18" rx="3" class="c-mask"/>
+          <text x="157.28571428571428" y="422" class="t-edge-dashed" font-size="11" text-anchor="middle">section_streaming</text>
         </g>
-        <text data-detail="context" x="126" y="450" class="t-muted" font-size="7"><tspan x="126" dy="0">throttled; the iframe</tspan><tspan x="126" dy="11">swaps one row</tspan></text>
+        <text data-detail="context" x="124" y="450" class="t-muted" font-size="7"><tspan x="124" dy="0">throttled; one</tspan><tspan x="124" dy="11">row swaps</tspan></text>
         </g>
 
         <g data-edge-from="agent" data-edge-to="api" data-edge-label="write_section result" data-edge-key="8" data-edge-id="result">
-          <path data-composition-edge-from="agent" data-composition-edge-to="api" data-composition-edge-id="result" data-composition-points="342.66666666666663,490;235.33333333333331,490" d="M 342.66666666666663 490 L 235.33333333333331 490" class="a-default" data-animate="edge" style="--step:8" stroke-width="1.4" stroke-dasharray="3,5" marker-end="url(#arrowhead)"/>
+          <path data-composition-edge-from="agent" data-composition-edge-to="api" data-composition-edge-id="result" data-composition-points="307.1428571428571,490;216.57142857142856,490" d="M 307.1428571428571 490 L 216.57142857142856 490" class="a-default" data-animate="edge" style="--step:8" stroke-width="1.4" stroke-dasharray="3,5" marker-end="url(#arrowhead)"/>
         <g data-detail="context">
-          <rect x="217" y="470" width="144" height="18" rx="3" class="c-mask"/>
-          <text x="289" y="480" class="t-muted" font-size="11" text-anchor="middle">write_section result</text>
+          <rect x="189.85714285714283" y="470" width="144" height="18" rx="3" class="c-mask"/>
+          <text x="261.85714285714283" y="480" class="t-muted" font-size="11" text-anchor="middle">write_section result</text>
         </g>
-        <text data-detail="context" x="247.33333333333331" y="508" class="t-muted" font-size="7"><tspan x="247.33333333333331" dy="0">validated and applied</tspan><tspan x="247.33333333333331" dy="11">to the Email; invalid</tspan><tspan x="247.33333333333331" dy="11">args retry</tspan></text>
+        <text data-detail="context" x="228.57142857142856" y="508" class="t-muted" font-size="7"><tspan x="228.57142857142856" dy="0">validated and</tspan><tspan x="228.57142857142856" dy="11">applied to the</tspan><tspan x="228.57142857142856" dy="11">Email; invalid</tspan><tspan x="228.57142857142856" dy="11">args retry</tspan></text>
         </g>
 
         <g data-edge-from="api" data-edge-to="ui" data-edge-label="section_applied" data-edge-key="9" data-edge-id="applied">
-          <path data-composition-edge-from="api" data-composition-edge-to="ui" data-composition-edge-id="applied" data-composition-points="221.33333333333331,540;114,540" d="M 221.33333333333331 540 L 114 540" class="a-dashed" data-animate="edge" style="--step:9" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+          <path data-composition-edge-from="api" data-composition-edge-to="ui" data-composition-edge-id="applied" data-composition-points="202.57142857142856,540;112,540" d="M 202.57142857142856 540 L 112 540" class="a-dashed" data-animate="edge" style="--step:9" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
         <g data-detail="context">
-          <rect x="112.16666666666666" y="520" width="111" height="18" rx="3" class="c-mask"/>
-          <text x="167.66666666666666" y="530" class="t-edge-dashed" font-size="11" text-anchor="middle">section_applied</text>
+          <rect x="101.78571428571428" y="520" width="111" height="18" rx="3" class="c-mask"/>
+          <text x="157.28571428571428" y="530" class="t-edge-dashed" font-size="11" text-anchor="middle">section_applied</text>
         </g>
         </g>
 
         <g data-edge-from="agent" data-edge-to="chrome" data-edge-label="view_email" data-edge-key="10" data-edge-id="view">
-          <path data-composition-edge-from="agent" data-composition-edge-to="chrome" data-composition-edge-id="view" data-composition-points="356.66666666666663,585;706.6666666666666,585" d="M 356.66666666666663 585 L 706.6666666666666 585" class="a-default" data-animate="edge" style="--step:10" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+          <path data-composition-edge-from="agent" data-composition-edge-to="chrome" data-composition-edge-id="view" data-composition-points="321.1428571428571,645;725.4285714285714,645" d="M 321.1428571428571 645 L 725.4285714285714 645" class="a-default" data-animate="edge" style="--step:10" stroke-width="1.4" marker-end="url(#arrowhead)"/>
         <g data-detail="context">
-          <rect x="492.66666666666663" y="565" width="78" height="18" rx="3" class="c-mask"/>
-          <text x="531.6666666666666" y="575" class="t-muted" font-size="11" text-anchor="middle">view_email</text>
+          <rect x="484.2857142857142" y="625" width="78" height="18" rx="3" class="c-mask"/>
+          <text x="523.2857142857142" y="635" class="t-muted" font-size="11" text-anchor="middle">view_email</text>
         </g>
-        <text data-detail="context" x="368.66666666666663" y="603" class="t-muted" font-size="7"><tspan x="368.66666666666663" dy="0">send-mode HTML; UI</tspan><tspan x="368.66666666666663" dy="11">shows an overlay</tspan></text>
+        <text data-detail="context" x="333.1428571428571" y="663" class="t-muted" font-size="7"><tspan x="333.1428571428571" dy="0">send-mode HTML;</tspan><tspan x="333.1428571428571" dy="11">UI shows an</tspan><tspan x="333.1428571428571" dy="11">overlay</tspan></text>
         </g>
 
         <g data-edge-from="chrome" data-edge-to="agent" data-edge-label="PNG screenshot" data-edge-key="11" data-edge-id="png">
-          <path data-composition-edge-from="chrome" data-composition-edge-to="agent" data-composition-edge-id="png" data-composition-points="706.6666666666666,642;356.66666666666663,642" d="M 706.6666666666666 642 L 356.66666666666663 642" class="a-default" data-animate="edge" style="--step:11" stroke-width="1.4" stroke-dasharray="3,5" marker-end="url(#arrowhead)"/>
+          <path data-composition-edge-from="chrome" data-composition-edge-to="agent" data-composition-edge-id="png" data-composition-points="725.4285714285714,702;321.1428571428571,702" d="M 725.4285714285714 702 L 321.1428571428571 702" class="a-default" data-animate="edge" style="--step:11" stroke-width="1.4" stroke-dasharray="3,5" marker-end="url(#arrowhead)"/>
         <g data-detail="context">
-          <rect x="479.46666666666664" y="622" width="104.39999999999999" height="18" rx="3" class="c-mask"/>
-          <text x="531.6666666666666" y="632" class="t-muted" font-size="11" text-anchor="middle">PNG screenshot</text>
+          <rect x="471.08571428571423" y="682" width="104.39999999999999" height="18" rx="3" class="c-mask"/>
+          <text x="523.2857142857142" y="692" class="t-muted" font-size="11" text-anchor="middle">PNG screenshot</text>
         </g>
         </g>
 
         <g data-edge-from="agent" data-edge-to="api" data-edge-label="wrap-up text, run result" data-edge-key="12" data-edge-id="wrap">
-          <path data-composition-edge-from="agent" data-composition-edge-to="api" data-composition-edge-id="wrap" data-composition-points="342.66666666666663,682;235.33333333333331,682" d="M 342.66666666666663 682 L 235.33333333333331 682" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.4" stroke-dasharray="3,5" marker-end="url(#arrowhead)"/>
+          <path data-composition-edge-from="agent" data-composition-edge-to="api" data-composition-edge-id="wrap" data-composition-points="307.1428571428571,742;216.57142857142856,742" d="M 307.1428571428571 742 L 216.57142857142856 742" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.4" stroke-dasharray="3,5" marker-end="url(#arrowhead)"/>
         <g data-detail="context">
-          <rect x="203.8" y="662" width="170.39999999999998" height="18" rx="3" class="c-mask"/>
-          <text x="289" y="672" class="t-muted" font-size="11" text-anchor="middle">wrap-up text, run result</text>
+          <rect x="176.65714285714284" y="722" width="170.39999999999998" height="18" rx="3" class="c-mask"/>
+          <text x="261.85714285714283" y="732" class="t-muted" font-size="11" text-anchor="middle">wrap-up text, run result</text>
         </g>
         </g>
 
         <g data-edge-from="api" data-edge-to="store" data-edge-label="Turn, Revision, cost" data-edge-key="13" data-edge-id="save">
-          <path data-composition-edge-from="api" data-composition-edge-to="store" data-composition-edge-id="save" data-composition-points="235.33333333333331,712;828,712" d="M 235.33333333333331 712 L 828 712" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+          <path data-composition-edge-from="api" data-composition-edge-to="store" data-composition-edge-id="save" data-composition-points="216.57142857142856,772;830,772" d="M 216.57142857142856 772 L 830 772" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead)"/>
         <g data-detail="context">
-          <rect x="459.66666666666663" y="692" width="144" height="18" rx="3" class="c-mask"/>
-          <text x="531.6666666666666" y="702" class="t-muted" font-size="11" text-anchor="middle">Turn, Revision, cost</text>
+          <rect x="451.2857142857142" y="752" width="144" height="18" rx="3" class="c-mask"/>
+          <text x="523.2857142857142" y="762" class="t-muted" font-size="11" text-anchor="middle">Turn, Revision, cost</text>
         </g>
-        <text data-detail="context" x="247.33333333333331" y="730" class="t-muted" font-size="7"><tspan x="247.33333333333331" dy="0">stopped: chat kept,</tspan><tspan x="247.33333333333331" dy="11">no Revision; failed:</tspan><tspan x="247.33333333333331" dy="11">rolled back</tspan></text>
+        <text data-detail="context" x="228.57142857142856" y="790" class="t-muted" font-size="7"><tspan x="228.57142857142856" dy="0">stopped: chat</tspan><tspan x="228.57142857142856" dy="11">kept, no</tspan><tspan x="228.57142857142856" dy="11">Revision; failed:</tspan><tspan x="228.57142857142856" dy="11">rolled back</tspan></text>
         </g>
 
         <g data-edge-from="api" data-edge-to="ui" data-edge-label="done" data-edge-key="14" data-edge-id="done">
-          <path data-composition-edge-from="api" data-composition-edge-to="ui" data-composition-edge-id="done" data-composition-points="221.33333333333331,782;114,782" d="M 221.33333333333331 782 L 114 782" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.4" stroke-dasharray="3,5" marker-end="url(#arrowhead)"/>
+          <path data-composition-edge-from="api" data-composition-edge-to="ui" data-composition-edge-id="done" data-composition-points="202.57142857142856,842;112,842" d="M 202.57142857142856 842 L 112 842" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.4" stroke-dasharray="3,5" marker-end="url(#arrowhead)"/>
         <g data-detail="context">
-          <rect x="148.46666666666667" y="762" width="38.4" height="18" rx="3" class="c-mask"/>
-          <text x="167.66666666666666" y="772" class="t-muted" font-size="11" text-anchor="middle">done</text>
+          <rect x="138.0857142857143" y="822" width="38.4" height="18" rx="3" class="c-mask"/>
+          <text x="157.28571428571428" y="832" class="t-muted" font-size="11" text-anchor="middle">done</text>
         </g>
+        </g>
+
+        <g data-edge-from="agent" data-edge-to="memory" data-edge-label="edit_memory(old, new)" data-edge-key="15" data-edge-id="remember">
+          <path data-composition-edge-from="agent" data-composition-edge-to="memory" data-composition-edge-id="remember" data-composition-points="321.1428571428571,566;620.8571428571429,566" d="M 321.1428571428571 566 L 620.8571428571429 566" class="a-default" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+        <g data-detail="context">
+          <rect x="395.7" y="546" width="150.6" height="18" rx="3" class="c-mask"/>
+          <text x="471" y="556" class="t-muted" font-size="11" text-anchor="middle">edit_memory(old, new)</text>
+        </g>
+        <text data-detail="context" x="333.1428571428571" y="584" class="t-muted" font-size="7"><tspan x="333.1428571428571" dy="0">only when asked</tspan><tspan x="333.1428571428571" dy="11">or a lasting</tspan><tspan x="333.1428571428571" dy="11">taste shows</tspan></text>
+        </g>
+
+        <g data-edge-from="api" data-edge-to="ui" data-edge-label="memory_updated" data-edge-key="16" data-edge-id="mem-event">
+          <path data-composition-edge-from="api" data-composition-edge-to="ui" data-composition-edge-id="mem-event" data-composition-points="202.57142857142856,604;112,604" d="M 202.57142857142856 604 L 112 604" class="a-dashed" data-animate="edge" style="--step:12" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+        <g data-detail="context">
+          <rect x="105.08571428571429" y="584" width="104.39999999999999" height="18" rx="3" class="c-mask"/>
+          <text x="157.28571428571428" y="594" class="t-edge-dashed" font-size="11" text-anchor="middle">memory_updated</text>
+        </g>
+        <rect data-detail="context" data-graph-role="message-note-background" x="122" y="611.6" width="75.39999999999999" height="27.399999999999977" rx="2" class="c-mask" pointer-events="none"/>
+        <text data-detail="context" x="124" y="622" class="t-muted" font-size="7"><tspan x="124" dy="0">chat shows Memory</tspan><tspan x="124" dy="11">updated</tspan></text>
         </g>
 
         <!-- Segment Labels -->
@@ -6373,119 +6395,131 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           <text x="62" y="189" class="t-muted" font-size="9" font-weight="600">Request</text>
         </g>
         <g data-graph-role="segment-label" data-segment-id="1">
-          <rect x="56" y="200" width="118" height="18" rx="3" class="c-mask"/>
-          <text x="62" y="213" class="t-muted" font-size="9" font-weight="600">Each Section streams</text>
+          <rect x="56" y="248" width="190.8" height="18" rx="3" class="c-mask"/>
+          <text x="62" y="261" class="t-muted" font-size="9" font-weight="600">Each Section streams, Memory saved</text>
         </g>
         <g data-graph-role="segment-label" data-segment-id="2">
-          <rect x="56" y="546" width="118" height="18" rx="3" class="c-mask"/>
-          <text x="62" y="559" class="t-muted" font-size="9" font-weight="600">New Email: look once</text>
+          <rect x="56" y="660" width="118" height="18" rx="3" class="c-mask"/>
+          <text x="62" y="673" class="t-muted" font-size="9" font-weight="600">New Email: look once</text>
         </g>
         <g data-graph-role="segment-label" data-segment-id="3">
-          <rect x="56" y="646" width="42" height="18" rx="3" class="c-mask"/>
-          <text x="62" y="659" class="t-muted" font-size="9" font-weight="600">Save</text>
+          <rect x="56" y="706" width="42" height="18" rx="3" class="c-mask"/>
+          <text x="62" y="719" class="t-muted" font-size="9" font-weight="600">Save</text>
         </g>
 
         <!-- Participants -->
         <g id="node-ui" data-node-id="ui" data-node-label="Studio UI" tabindex="0" role="button" aria-label="Focus Studio UI, React + iframe, Sequence participant" aria-pressed="false" data-node-kind="frontend" data-node-sublabel="React + iframe" data-node-context="Sequence participant">
           <title>Studio UI · React + iframe · Sequence participant</title>
-          <rect x="62" y="72" width="90" height="60" rx="6" class="c-mask"/>
-          <rect x="62" y="72" width="90" height="60" rx="6" class="c-frontend" data-animate="node" style="--step:0" stroke-width="1.5"/>
+          <rect x="62" y="72" width="86" height="60" rx="6" class="c-mask"/>
+          <rect x="62" y="72" width="86" height="60" rx="6" class="c-frontend" data-animate="node" style="--step:0" stroke-width="1.5"/>
           <g aria-hidden="true" data-semantic-sigil="frontend" class="semantic-sigil s-frontend" transform="translate(68 78) scale(0.6875)">
             <rect x="2" y="3" width="12" height="10" rx="2"/>
             <path d="M2 6.5h12"/>
             <circle cx="4.1" cy="4.8" r=".7" class="sigil-fill"/>
             <circle cx="6.3" cy="4.8" r=".7" class="sigil-fill"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="107" y="101" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Studio UI</text>
-          <text data-detail="context" x="107" y="115" class="t-muted" font-size="7" text-anchor="middle">React + iframe</text>
+          <text data-node-label="" data-detail-anchor="" x="105" y="101" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Studio UI</text>
+          <text data-detail="context" x="105" y="115" class="t-muted" font-size="7" text-anchor="middle">React + iframe</text>
         </g>
 
         <g id="node-api" data-node-id="api" data-node-label="Turn service" tabindex="0" role="button" aria-label="Focus Turn service, FastAPI SSE, Sequence participant" aria-pressed="false" data-node-kind="backend" data-node-sublabel="FastAPI SSE" data-node-context="Sequence participant">
           <title>Turn service · FastAPI SSE · Sequence participant</title>
-          <rect x="183.33333333333331" y="72" width="90" height="60" rx="6" class="c-mask"/>
-          <rect x="183.33333333333331" y="72" width="90" height="60" rx="6" class="c-backend" data-animate="node" style="--step:1" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(189.33333333333331 78) scale(0.6875)">
+          <rect x="166.57142857142856" y="72" width="86" height="60" rx="6" class="c-mask"/>
+          <rect x="166.57142857142856" y="72" width="86" height="60" rx="6" class="c-backend" data-animate="node" style="--step:1" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(172.57142857142856 78) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="228.33333333333331" y="101" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Turn service</text>
-          <text data-detail="context" x="228.33333333333331" y="115" class="t-muted" font-size="7" text-anchor="middle">FastAPI SSE</text>
+          <text data-node-label="" data-detail-anchor="" x="209.57142857142856" y="100.9" class="t-primary" font-size="10.8" font-weight="600" text-anchor="middle">Turn service</text>
+          <text data-detail="context" x="209.57142857142856" y="114.9" class="t-muted" font-size="7" text-anchor="middle">FastAPI SSE</text>
         </g>
 
         <g id="node-agent" data-node-id="agent" data-node-label="Studio agent" tabindex="0" role="button" aria-label="Focus Studio agent, Pydantic AI, Sequence participant" aria-pressed="false" data-node-kind="backend" data-node-sublabel="Pydantic AI" data-node-context="Sequence participant">
           <title>Studio agent · Pydantic AI · Sequence participant</title>
-          <rect x="304.66666666666663" y="72" width="90" height="60" rx="6" class="c-mask"/>
-          <rect x="304.66666666666663" y="72" width="90" height="60" rx="6" class="c-backend" data-animate="node" style="--step:2" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(310.66666666666663 78) scale(0.6875)">
+          <rect x="271.1428571428571" y="72" width="86" height="60" rx="6" class="c-mask"/>
+          <rect x="271.1428571428571" y="72" width="86" height="60" rx="6" class="c-backend" data-animate="node" style="--step:2" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(277.1428571428571 78) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="349.66666666666663" y="101" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Studio agent</text>
-          <text data-detail="context" x="349.66666666666663" y="115" class="t-muted" font-size="7" text-anchor="middle">Pydantic AI</text>
+          <text data-node-label="" data-detail-anchor="" x="314.1428571428571" y="100.9" class="t-primary" font-size="10.8" font-weight="600" text-anchor="middle">Studio agent</text>
+          <text data-detail="context" x="314.1428571428571" y="114.9" class="t-muted" font-size="7" text-anchor="middle">Pydantic AI</text>
         </g>
 
         <g id="node-model" data-node-id="model" data-node-label="OpenRouter" tabindex="0" role="button" aria-label="Focus OpenRouter, gpt-6-luna, Sequence participant" aria-pressed="false" data-node-kind="cloud" data-node-sublabel="gpt-6-luna" data-node-context="Sequence participant">
           <title>OpenRouter · gpt-6-luna · Sequence participant</title>
-          <rect x="426" y="72" width="90" height="60" rx="6" class="c-mask"/>
-          <rect x="426" y="72" width="90" height="60" rx="6" class="c-cloud" data-animate="node" style="--step:3" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(432 78) scale(0.6875)">
+          <rect x="375.7142857142857" y="72" width="86" height="60" rx="6" class="c-mask"/>
+          <rect x="375.7142857142857" y="72" width="86" height="60" rx="6" class="c-cloud" data-animate="node" style="--step:3" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="cloud" class="semantic-sigil s-cloud" transform="translate(381.7142857142857 78) scale(0.6875)">
             <path d="M4.3 12.5h7.3a2.4 2.4 0 0 0 .2-4.8 4 4 0 0 0-7.5-1.3A3.1 3.1 0 0 0 4.3 12.5Z"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="471" y="101" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">OpenRouter</text>
-          <text data-detail="context" x="471" y="115" class="t-muted" font-size="7" text-anchor="middle">gpt-6-luna</text>
+          <text data-node-label="" data-detail-anchor="" x="418.7142857142857" y="101" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">OpenRouter</text>
+          <text data-detail="context" x="418.7142857142857" y="115" class="t-muted" font-size="7" text-anchor="middle">gpt-6-luna</text>
         </g>
 
         <g id="node-render" data-node-id="render" data-node-label="Renderer" tabindex="0" role="button" aria-label="Focus Renderer, Jinja2 tables, Sequence participant" aria-pressed="false" data-node-kind="backend" data-node-sublabel="Jinja2 tables" data-node-context="Sequence participant">
           <title>Renderer · Jinja2 tables · Sequence participant</title>
-          <rect x="547.3333333333333" y="72" width="90" height="60" rx="6" class="c-mask"/>
-          <rect x="547.3333333333333" y="72" width="90" height="60" rx="6" class="c-backend" data-animate="node" style="--step:4" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(553.3333333333333 78) scale(0.6875)">
+          <rect x="480.2857142857142" y="72" width="86" height="60" rx="6" class="c-mask"/>
+          <rect x="480.2857142857142" y="72" width="86" height="60" rx="6" class="c-backend" data-animate="node" style="--step:4" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="backend" class="semantic-sigil s-backend" transform="translate(486.2857142857142 78) scale(0.6875)">
             <path d="M6 3 3 8l3 5M10 3l3 5-3 5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="592.3333333333333" y="101" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Renderer</text>
-          <text data-detail="context" x="592.3333333333333" y="115" class="t-muted" font-size="7" text-anchor="middle">Jinja2 tables</text>
+          <text data-node-label="" data-detail-anchor="" x="523.2857142857142" y="101" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Renderer</text>
+          <text data-detail="context" x="523.2857142857142" y="115" class="t-muted" font-size="7" text-anchor="middle">Jinja2 tables</text>
         </g>
 
-        <g id="node-chrome" data-node-id="chrome" data-node-label="Chrome" tabindex="0" role="button" aria-label="Focus Chrome, headless shell, Sequence participant" aria-pressed="false" data-node-kind="external" data-node-sublabel="headless shell" data-node-context="Sequence participant">
-          <title>Chrome · headless shell · Sequence participant</title>
-          <rect x="668.6666666666666" y="72" width="90" height="60" rx="6" class="c-mask"/>
-          <rect x="668.6666666666666" y="72" width="90" height="60" rx="6" class="c-external" data-animate="node" style="--step:5" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(674.6666666666666 78) scale(0.6875)">
+        <g id="node-memory" data-node-id="memory" data-node-label="Memory" tabindex="0" role="button" aria-label="Focus Memory, memory.md, Sequence participant" aria-pressed="false" data-node-kind="database" data-node-sublabel="memory.md" data-node-context="Sequence participant">
+          <title>Memory · memory.md · Sequence participant</title>
+          <rect x="584.8571428571429" y="72" width="86" height="60" rx="6" class="c-mask"/>
+          <rect x="584.8571428571429" y="72" width="86" height="60" rx="6" class="c-database" data-animate="node" style="--step:5" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(590.8571428571429 78) scale(0.6875)">
+            <ellipse cx="8" cy="4" rx="5" ry="2"/>
+            <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
+          </g>
+          <text data-node-label="" data-detail-anchor="" x="627.8571428571429" y="101" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Memory</text>
+          <text data-detail="context" x="627.8571428571429" y="115" class="t-muted" font-size="7" text-anchor="middle">memory.md</text>
+        </g>
+
+        <g id="node-chrome" data-node-id="chrome" data-node-label="Playwright" tabindex="0" role="button" aria-label="Focus Playwright, headless Chromium, Sequence participant" aria-pressed="false" data-node-kind="external" data-node-sublabel="headless Chromium" data-node-context="Sequence participant">
+          <title>Playwright · headless Chromium · Sequence participant</title>
+          <rect x="689.4285714285714" y="72" width="86" height="60" rx="6" class="c-mask"/>
+          <rect x="689.4285714285714" y="72" width="86" height="60" rx="6" class="c-external" data-animate="node" style="--step:6" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="external" class="semantic-sigil s-external" transform="translate(695.4285714285714 78) scale(0.6875)">
             <rect x="2.5" y="5" width="8.5" height="8" rx="1.5"/>
             <path d="M8 2.5h5.5V8M13.5 2.5 7.5 8.5"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="713.6666666666666" y="101" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Chrome</text>
-          <text data-detail="context" x="713.6666666666666" y="115" class="t-muted" font-size="7" text-anchor="middle">headless shell</text>
+          <text data-node-label="" data-detail-anchor="" x="732.4285714285714" y="101" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Playwright</text>
+          <text data-detail="context" x="732.4285714285714" y="115" class="t-muted" font-size="7" text-anchor="middle">headless Chromium</text>
         </g>
 
         <g id="node-store" data-node-id="store" data-node-label="Session JSON" tabindex="0" role="button" aria-label="Focus Session JSON, + costs.jsonl, Sequence participant" aria-pressed="false" data-node-kind="database" data-node-sublabel="+ costs.jsonl" data-node-context="Sequence participant">
           <title>Session JSON · + costs.jsonl · Sequence participant</title>
-          <rect x="790" y="72" width="90" height="60" rx="6" class="c-mask"/>
-          <rect x="790" y="72" width="90" height="60" rx="6" class="c-database" data-animate="node" style="--step:6" stroke-width="1.5"/>
-          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(796 78) scale(0.6875)">
+          <rect x="794" y="72" width="86" height="60" rx="6" class="c-mask"/>
+          <rect x="794" y="72" width="86" height="60" rx="6" class="c-database" data-animate="node" style="--step:7" stroke-width="1.5"/>
+          <g aria-hidden="true" data-semantic-sigil="database" class="semantic-sigil s-database" transform="translate(800 78) scale(0.6875)">
             <ellipse cx="8" cy="4" rx="5" ry="2"/>
             <path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4M3 8c0 1.1 2.2 2 5 2s5-.9 5-2"/>
           </g>
-          <text data-node-label="" data-detail-anchor="" x="835" y="101" class="t-primary" font-size="11" font-weight="600" text-anchor="middle">Session JSON</text>
-          <text data-detail="context" x="835" y="115" class="t-muted" font-size="7" text-anchor="middle">+ costs.jsonl</text>
+          <text data-node-label="" data-detail-anchor="" x="837" y="100.9" class="t-primary" font-size="10.8" font-weight="600" text-anchor="middle">Session JSON</text>
+          <text data-detail="context" x="837" y="114.9" class="t-muted" font-size="7" text-anchor="middle">+ costs.jsonl</text>
         </g>
 
         <!-- Legend -->
         <g data-legend="">
-          <text x="40" y="824" class="t-primary" font-size="12" font-weight="650">Legend</text>
-          <g data-legend-semantic-kind="emphasis" data-legend-x="40" data-legend-baseline="844" data-legend-width="118">
-            <path d="M 40 841 L 74 841" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
-            <text x="83" y="844" class="t-muted" font-size="10" font-weight="500">main request</text>
+          <text x="40" y="884" class="t-primary" font-size="12" font-weight="650">Legend</text>
+          <g data-legend-semantic-kind="emphasis" data-legend-x="40" data-legend-baseline="904" data-legend-width="118">
+            <path d="M 40 901 L 74 901" class="a-emphasis" stroke-width="1.8" marker-end="url(#arrowhead-emphasis)"/>
+            <text x="83" y="904" class="t-muted" font-size="10" font-weight="500">main request</text>
           </g>
-          <g data-legend-semantic-kind="return" data-legend-x="180" data-legend-baseline="844" data-legend-width="81">
-            <path d="M 180 841 L 214 841" class="a-default" stroke-width="1.4" stroke-dasharray="3,5" marker-end="url(#arrowhead)"/>
-            <text x="223" y="844" class="t-muted" font-size="10" font-weight="500">return</text>
+          <g data-legend-semantic-kind="return" data-legend-x="180" data-legend-baseline="904" data-legend-width="81">
+            <path d="M 180 901 L 214 901" class="a-default" stroke-width="1.4" stroke-dasharray="3,5" marker-end="url(#arrowhead)"/>
+            <text x="223" y="904" class="t-muted" font-size="10" font-weight="500">return</text>
           </g>
-          <g data-legend-semantic-kind="dashed" data-legend-x="283" data-legend-baseline="844" data-legend-width="112">
-            <path d="M 283 841 L 317 841" class="a-dashed" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
-            <text x="326" y="844" class="t-muted" font-size="10" font-weight="500">async trace</text>
+          <g data-legend-semantic-kind="dashed" data-legend-x="283" data-legend-baseline="904" data-legend-width="112">
+            <path d="M 283 901 L 317 901" class="a-dashed" stroke-width="1.4" marker-end="url(#arrowhead-dashed)"/>
+            <text x="326" y="904" class="t-muted" font-size="10" font-weight="500">async trace</text>
           </g>
-          <g data-legend-semantic-kind="default" data-legend-x="417" data-legend-baseline="844" data-legend-width="87">
-            <path d="M 417 841 L 451 841" class="a-default" stroke-width="1.4" marker-end="url(#arrowhead)"/>
-            <text x="460" y="844" class="t-muted" font-size="10" font-weight="500">message</text>
+          <g data-legend-semantic-kind="default" data-legend-x="417" data-legend-baseline="904" data-legend-width="87">
+            <path d="M 417 901 L 451 901" class="a-default" stroke-width="1.4" marker-end="url(#arrowhead)"/>
+            <text x="460" y="904" class="t-muted" font-size="10" font-weight="500">message</text>
           </g>
         </g>
       </svg>
@@ -6705,6 +6739,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </div>
         <ul>
           <li>completed: Revision saved if the Email changed</li>
+          <li>Memory edits stay (they are not part of the Revision)</li>
           <li>Stop: chat kept, changes dropped; failure: rolled back</li>
           <li>every outcome appends a cost entry</li>
         </ul>

@@ -4,15 +4,14 @@ from pathlib import Path
 import pytest
 
 from app.domain.brand import Brand
-from app.learning.merge import merge
 from app.storage.brands import JsonBrandRepository
 from app.storage.files import lock_for
-from tests.helpers import NOW, colour, extraction
+from tests.helpers import NOW, colour, written
 
 
 def brand(brand_id: str, name: str) -> Brand:
     plain = Brand(id=brand_id, name=name, created_at=NOW)
-    return merge(plain, extraction(colours={'primary': colour('#c8102e')}), 'website', NOW)
+    return written(plain, {'colours.primary': colour('#c8102e')})
 
 
 def test_saved_brand_reads_back_equal_from_its_folder(tmp_path: Path) -> None:
@@ -24,7 +23,7 @@ def test_saved_brand_reads_back_equal_from_its_folder(tmp_path: Path) -> None:
     assert repo.folder('acme') == tmp_path / 'acme'
 
 
-@pytest.mark.parametrize('brand_id', ['missing', '../acme', 'Acme', '', '-x'])
+@pytest.mark.parametrize('brand_id', ['missing', '../acme', 'Acme', '', '-x', 'acme\n'])
 def test_unknown_or_unsafe_ids_read_as_none(tmp_path: Path, brand_id: str) -> None:
     repo = JsonBrandRepository(tmp_path)
     repo.save(brand('acme', 'Acme'))

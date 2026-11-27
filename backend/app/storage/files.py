@@ -13,8 +13,11 @@ def lock_for(path: Path) -> threading.Lock:
         return _locks.setdefault(key, threading.Lock())
 
 
-def write_atomic(path: Path, text: str) -> None:
+def write_atomic(path: Path, data: str | bytes) -> None:
     """A crash or a concurrent reader never sees a half-written file."""
     tmp = path.with_name(f'{path.name}.{uuid.uuid4().hex}.tmp')
-    tmp.write_text(text, encoding='utf-8')
+    if isinstance(data, str):
+        tmp.write_text(data, encoding='utf-8')
+    else:
+        tmp.write_bytes(data)
     tmp.replace(path)

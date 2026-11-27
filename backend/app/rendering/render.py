@@ -56,7 +56,7 @@ def is_safe(url: object) -> bool:
 
 
 def render_email(email: Email, brand: Brand, *, preview: bool) -> str:
-    look = look_for(brand, email.style)
+    look = look_for(brand, email.style, inline_crops=not preview)
     subject, preheader = email.section('subject'), email.section('preheader')
     sections = Markup('\n').join(
         render_section(look, s.id, s.kind, s.fields, preview=preview) for s in email.body

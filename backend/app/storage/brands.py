@@ -19,7 +19,7 @@ class JsonBrandRepository:
     def _migrate(self) -> None:
         """Moves the old flat `<id>.json` files into their folder."""
         for old in self.root.glob('*.json'):
-            if not BRAND_ID.match(old.stem):
+            if not BRAND_ID.fullmatch(old.stem):
                 continue
             new = self.root / old.stem / 'brand.json'
             if not new.exists():
@@ -27,7 +27,7 @@ class JsonBrandRepository:
                 old.replace(new)
 
     def folder(self, brand_id: str) -> Path:
-        if not BRAND_ID.match(brand_id):
+        if not BRAND_ID.fullmatch(brand_id):
             raise ValueError(f'Not a Brand id: {brand_id!r}')
         return self.root / brand_id
 
@@ -38,7 +38,7 @@ class JsonBrandRepository:
         return Brand.model_validate_json(path.read_bytes()) if path.exists() else None
 
     def get(self, brand_id: str) -> Brand | None:
-        if not BRAND_ID.match(brand_id):
+        if not BRAND_ID.fullmatch(brand_id):
             return None
         return self._read(self._path(brand_id))
 

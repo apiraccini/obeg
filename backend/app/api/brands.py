@@ -5,14 +5,21 @@ from collections.abc import AsyncIterable
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, Form, HTTPException, Response, UploadFile, status
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, StringConstraints
 
-from app.api.deps import BrandsDep, CostLogDep
+from app.api.deps import BrandFilesDep, BrandsDep, CostLogDep, CurrentUserDep
 from app.config import get_settings
 from app.domain.brand import Brand
-from app.learning.service import LearningBusyError, NewSource, is_learning, learn
+from app.learning.events import SetupTurnView
+from app.learning.service import (
+    LearningBusyError,
+    NewSource,
+    is_learning,
+    stop_learning,
+    take_setup_turn,
+)
 from app.readers.base import ReadError
 from app.readers.document import check_upload
 from app.readers.fetch import normalise_url
@@ -61,14 +68,22 @@ def read_brand(brand: Annotated[Brand, Depends(get_brand)]) -> Brand:
     return brand
 
 
-async def new_sources(
+class NewTurn(BaseModel):
+    sources: list[NewSource]
+    message: str
+    user_id: str
+
+
+async def new_turn(
     brand: Annotated[Brand, Depends(get_brand)],
+    user: CurrentUserDep,
     url: Annotated[str | None, Form()] = None,
     files: Annotated[list[UploadFile] | None, Form()] = None,
     guidelines: Annotated[
         list[str] | None, Form(description='Names of the uploaded files that are Brand guidelines.')
     ] = None,
-) -> list[NewSource]:
+    message: Annotated[str, Form(description='A message in the Setup chat.')] = '',
+) -> NewTurn:
     """Validated and read before the stream starts, so these errors stay HTTP errors."""
     unprocessable = status.HTTP_422_UNPROCESSABLE_CONTENT
     if is_learning(brand.id):
@@ -77,6 +92,10 @@ async def new_sources(
     settings = get_settings()
     if len(files) > settings.max_files:
         raise HTTPException(unprocessable, f'Up to {settings.max_files} files.')
+    if len(message) > settings.max_message_chars:
+        raise HTTPException(
+            unprocessable, f'Messages are up to {settings.max_message_chars} characters.'
+        )
     names = [upload.filename or 'upload' for upload in files]
     if len(set(names)) < len(names):
         raise HTTPException(unprocessable, 'Two files have the same name.')
@@ -93,9 +112,11 @@ async def new_sources(
             sources.append(NewSource(kind=kind, ref=name, data=data))
     except ReadError as e:
         raise HTTPException(unprocessable, str(e)) from e
-    if not sources:
-        raise HTTPException(unprocessable, 'Give a website URL or upload a document.')
-    return sources
+    if not sources and not message.strip():
+        raise HTTPException(
+            unprocessable, 'Give a website URL, upload a document or write a message.'
+        )
+    return NewTurn(sources=sources, message=message, user_id=user.id)
 
 
 @router.post(
@@ -105,13 +126,16 @@ async def new_sources(
 )
 async def learn_brand(
     brand_id: str,
-    sources: Annotated[list[NewSource], Depends(new_sources)],
+    new: Annotated[NewTurn, Depends(new_turn)],
     repo: BrandsDep,
+    files: BrandFilesDep,
     costs: CostLogDep,
 ) -> AsyncIterable[ServerSentEvent]:
-    """One SSE event per Learning event, named by its `type`; failures become `error` events."""
+    """A Setup Turn: one SSE event per Setup event, named by its `type`."""
     try:
-        async for event in learn(brand_id, sources, repo, costs):
+        async for event in take_setup_turn(
+            brand_id, new.sources, new.message, new.user_id, repo, files, costs
+        ):
             yield ServerSentEvent(data=event, event=event.type)
     except LearningBusyError:
         yield ServerSentEvent(data={'message': BUSY}, event='error')
@@ -120,3 +144,24 @@ async def learn_brand(
         yield ServerSentEvent(
             data={'message': 'Learning stopped unexpectedly; see the server log.'}, event='error'
         )
+
+
+@router.post('/{brand_id}/learn/stop', status_code=status.HTTP_204_NO_CONTENT)
+def stop_learning_turn(brand: Annotated[Brand, Depends(get_brand)]) -> None:
+    if not stop_learning(brand.id):
+        raise HTTPException(status.HTTP_409_CONFLICT, 'This Brand is not learning.')
+
+
+@router.get('/{brand_id}/setup')
+def read_setup_chat(
+    brand: Annotated[Brand, Depends(get_brand)], files: BrandFilesDep
+) -> list[SetupTurnView]:
+    return [SetupTurnView.of(turn) for turn in files.setup_chat(brand.id).turns]
+
+
+@router.get('/{brand_id}/images/{image_id}.png')
+def read_image(brand_id: str, image_id: str, files: BrandFilesDep) -> Response:
+    """A cropped Brand image."""
+    if (png := files.image(brand_id, image_id)) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, 'No such image.')
+    return Response(png, media_type='image/png', headers={'Cache-Control': 'no-cache'})

@@ -2,7 +2,7 @@
 
 import asyncio
 import json
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Callable, Iterator
 from datetime import UTC, datetime
 from typing import Any
 
@@ -11,86 +11,44 @@ from pydantic_ai import ModelMessage, TextPart, ToolCallPart
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
 
 from app.domain.brand import Brand, BrandSource
-from app.domain.design_system import DesignSystem
+from app.domain.design_system import DesignSystem, SourceTag
 from app.domain.email import EmailStyle, Section, design_system_style
-from app.learning.schema import Extraction, RoleColours, VoiceExtraction, WebsiteExtraction
+from app.domain.memory import edited
+from app.learning import agent as learning_agent
+from app.learning import service as learning_service
+from app.learning.changes import Write, apply_writes
+from app.readers import document
 from app.readers.base import ReadError
-from app.readers.browser import chrome_path
+from app.readers.document import DocumentReading
+from app.readers.page import parse_page
+from app.readers.styles import StyleHints
+from app.readers.website import WebsiteReading
 
 NOW = datetime(2026, 11, 25, 12, tzinfo=UTC)
 
 
-def chrome_installed() -> bool:
-    try:
-        chrome_path()
-    except ReadError:
-        return False
-    return True
-
-
-real_chrome = pytest.mark.skipif(not chrome_installed(), reason='Chrome is not installed')
+def real_browser[F: Callable[..., Any]](test: F) -> F:
+    """Runs Playwright's Chromium; deselected by default, run with `pytest -m real_browser`."""
+    return pytest.mark.real_browser(pytest.mark.usefixtures('stop_browser')(test))
 
 
 def colour(hex_value: str) -> dict[str, str]:
     return {'hex': hex_value, 'usage_note': ''}
 
 
-def extraction_args(**fields: Any) -> dict[str, Any]:
-    """Every field null or empty, except the given ones; JSON-ready."""
-    voice = dict.fromkeys(VoiceExtraction.model_fields) | fields.pop('voice', {})
-    colours = dict.fromkeys(RoleColours.model_fields) | fields.pop('colours', {})
-    args: dict[str, Any] = dict.fromkeys(Extraction.model_fields)
-    args |= {'notes': 'Read it.', 'extra_colours': [], 'colours': colours, 'voice': voice}
-    return args | fields
-
-
-def website_args(**fields: Any) -> dict[str, Any]:
-    return extraction_args(images=[], logo_index=None) | fields
-
-
-def extraction(**fields: Any) -> Extraction:
-    return Extraction.model_validate(extraction_args(**fields))
-
-
-def website_extraction(**fields: Any) -> WebsiteExtraction:
-    return WebsiteExtraction.model_validate(website_args(**fields))
+def written(
+    brand: Brand,
+    values: dict[str, Any],
+    source: SourceTag = 'website',
+    ref: str = 'https://acme.test/',
+) -> Brand:
+    """`brand` with `values` (dotted path: JSON value) written by `source`."""
+    writes = [Write(path, value, source, ref) for path, value in values.items()]
+    return apply_writes(brand, writes, NOW)
 
 
 def new_brand() -> Brand:
     return Brand(id='acme', name='Acme', created_at=NOW)
-
-
-def full_extraction() -> Extraction:
-    """Every field the model can report, set."""
-    font = {'family': 'Lora', 'fallback': 'Georgia, serif'}
-    return extraction(
-        theme='light',
-        colours={role: colour('#111111') for role in RoleColours.model_fields},
-        extra_colours=[{'name': 'sale yellow', 'hex': '#f8c51b', 'usage_note': ''}],
-        heading_font=font,
-        body_font=font,
-        button_style={'corner': 'pill', 'fill': 'solid', 'text_case': 'uppercase'},
-        imagery_note='Bright studio shots.',
-        voice={
-            'tone_words': ['calm'],
-            'description': 'Warm and short.',
-            'dos': ['Be brief.'],
-            'donts': ['Shout.'],
-            'person': 'we, to you',
-            'formality': 'casual',
-            'sentence_style': 'short',
-            'words_used': ['slow'],
-            'words_avoided': ['cheap'],
-            'punctuation_emoji': {'habits': 'no exclamation marks', 'emoji': 'never'},
-            'example_phrases': ['Run slow.'],
-            'cta_examples': ['Shop now'],
-            'language': 'en',
-        },
-        company_name='Acme Ltd',
-        postal_address='1 Road, Bologna',
-        footer_note='Ricevi questa email da Acme.',
-        unsubscribe_label='Annulla iscrizione',
-    )
 
 
 VALID: dict[str, dict[str, Any]] = {
@@ -189,3 +147,65 @@ def learned_brand(primary: str = '#c8102e') -> Brand:
 def style(**overrides: Any) -> EmailStyle:
     """The Design system style with `overrides`."""
     return design_system_style().model_copy(update=overrides)
+
+
+HOME = 'https://acme.test/'
+ABOUT = 'https://acme.test/about'
+LOGO = 'https://acme.test/logo.png'
+PAGE_HTML = (
+    '<html lang="en"><body><header><a href="/"><img src="/logo.png" alt="Acme logo"></a>'
+    '<nav><a href="/about">About us</a></nav></header><h1>Run slow</h1></body></html>'
+)
+
+
+def fake_learning_io(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Websites read as PAGE_HTML ("down" ones fail), documents as two pages ("bad" ones fail),
+    images load unless "broken", crops work unless the selector is "#missing"."""
+
+    async def read_website(url: str, http: object, **view: Any) -> WebsiteReading:
+        if 'down' in url:
+            raise ReadError('The website did not load within 30 s.')
+        page = parse_page(PAGE_HTML, url)
+        return WebsiteReading(
+            url=url, page=page, styles=StyleHints(theme_color='#c8102e'), screenshot=b'png'
+        )
+
+    async def read_document(name: str, data: bytes) -> DocumentReading:
+        if 'bad' in name:
+            raise ReadError(f'Could not read "{name}"; the file may be damaged.')
+        return DocumentReading(
+            name=name,
+            text='Logo\nRed #c8102e',
+            screenshots=[b'p1', b'p2'],
+            styles=StyleHints(colours=[('#c8102e', 3)]),
+            page_texts=['Logo', 'Red #c8102e'],
+        )
+
+    async def loads(url: str, http: object) -> bool:
+        return 'broken' not in url
+
+    async def crop(url: str, selector: str) -> bytes:
+        if selector == '#missing':
+            raise ReadError(f'No visible element matches {selector!r} on {url}.')
+        return b'crop-png'
+
+    monkeypatch.setattr(learning_agent, 'read_website', read_website)
+    monkeypatch.setattr(document, 'read_document', read_document)
+    monkeypatch.setattr(learning_service, 'read_document', read_document)
+    monkeypatch.setattr(learning_agent, 'loads_as_image', loads)
+    monkeypatch.setattr(learning_agent, 'crop', crop)
+
+
+class FakeMemory:
+    """A Brand's Memory in memory, with the real edit rules."""
+
+    def __init__(self, text: str = '', max_chars: int = 1500) -> None:
+        self.text = text
+        self.max_chars = max_chars
+
+    def get(self) -> str:
+        return self.text
+
+    def edit(self, old: str, new: str) -> str:
+        self.text = edited(self.text, old, new, self.max_chars)
+        return self.text

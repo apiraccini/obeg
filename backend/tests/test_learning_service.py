@@ -1,244 +1,234 @@
-"""The Learning service with readers and the model replaced: no network, no paid calls."""
+"""Setup Turns end to end with a scripted model, readers replaced (no network, no paid calls)."""
 
 import asyncio
+from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
-from unittest.mock import ANY
 
-import httpx
 import pytest
-from pydantic_ai import ModelMessage, ModelResponse, ToolCallPart
-from pydantic_ai.exceptions import (
-    ModelAPIError,
-    ModelHTTPError,
-    UnexpectedModelBehavior,
-    UsageLimitExceeded,
-    UserError,
-)
-from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai import BinaryContent, TextPart, ToolCallPart, ToolReturnPart, UserPromptPart
+from pydantic_ai.models.function import FunctionModel
 
-from app.learning import service
-from app.learning.extraction import extraction_agent
-from app.learning.merge import merge
+from app.config import Settings
+from app.learning.agent import learning_agent
+from app.learning.events import (
+    DesignSystemChanged,
+    SetupDone,
+    SetupEvent,
+    SetupFailed,
+    Step,
+    TextDelta,
+)
 from app.learning.service import (
-    Done,
     LearningBusyError,
     NewSource,
-    SourceFailed,
-    SourceLearned,
-    SourceStarted,
-    Step,
     is_learning,
-    learn,
+    stop_learning,
+    take_setup_turn,
 )
-from app.readers.base import ReadError
-from app.readers.document import DocumentReading
-from app.readers.styles import StyleHints
+from app.storage.brand_files import BrandFiles
 from app.storage.brands import JsonBrandRepository
 from app.storage.costs import CostLog
-from tests.helpers import NOW, colour, extraction, extraction_args, new_brand
+from tests.helpers import HOME, LOGO, Script, colour, fake_learning_io, new_brand
 
 pytestmark = pytest.mark.anyio
 
-ANSWERS: dict[str, dict[str, Any]] = {
-    'past-email.html': extraction_args(colours={'primary': colour('#111111')}, notes='email'),
-    'guide.pdf': extraction_args(colours={'primary': colour('#c8102e')}, notes='guide'),
-    'long.pdf': extraction_args(notes='long'),
-    'garbage.pdf': {'notes': 'not the schema'},
-    'cafe-email.pdf': extraction_args(
-        brand_shown='Caffè Lento', colours={'primary': colour('#d2b48c')}
-    ),
-}
-GUIDE = NewSource('brand_guideline', 'guide.pdf', b'%PDF')
+WEBSITE = NewSource(kind='website', ref=HOME)
+GUIDE = NewSource(kind='brand_guideline', ref='guide.pdf', data=b'%PDF')
+
+VIEW = ToolCallPart('view_page', {'url': HOME})
+READ = ToolCallPart('read_document', {'name': 'guide.pdf', 'pages': [2]})
+UPDATE = ToolCallPart(
+    'update_design_system',
+    {
+        'colours': {'primary': colour('#c8102e') | {'ref': 'guide.pdf p.2'}},
+        'theme': {'value': 'light', 'ref': HOME},
+        'images': [
+            {'url': LOGO, 'label': 'logo', 'alt_text': 'Acme', 'ref': HOME, 'is_logo': True},
+            {'selector': 'svg', 'label': 'mark', 'alt_text': 'Acme', 'ref': HOME},
+        ],
+    },
+)
+
+
+class Store:
+    def __init__(self, root: Path) -> None:
+        self.brands = JsonBrandRepository(root / 'brands')
+        self.brands.save(new_brand())
+        self.files = BrandFiles(self.brands)
+        self.costs = CostLog(root / 'costs.jsonl')
+
+    async def turn(
+        self, script: Script, sources: list[NewSource], message: str = '', stop_after: str = ''
+    ) -> list[SetupEvent]:
+        found: list[SetupEvent] = []
+        with learning_agent.override(model=script.model()):
+            events = take_setup_turn(
+                'acme', sources, message, 'u1', self.brands, self.files, self.costs
+            )
+            async for event in events:
+                found.append(event)
+                if isinstance(event, Step) and stop_after and event.label.startswith(stop_after):
+                    assert stop_learning('acme')
+        return found
 
 
 @pytest.fixture
-def repo(tmp_path: Path) -> JsonBrandRepository:
-    repo = JsonBrandRepository(tmp_path)
-    repo.save(new_brand())
-    return repo
+def store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Store:
+    fake_learning_io(monkeypatch)
+    return Store(tmp_path)
 
 
-@pytest.fixture(autouse=True)
-def fake_readers_and_model(monkeypatch: pytest.MonkeyPatch) -> Any:
-    async def read(source: NewSource, http: httpx.AsyncClient) -> DocumentReading:
-        if source.ref == 'empty.pdf':
-            raise ReadError('"empty.pdf" is empty.')
-        if source.ref == 'crash.pdf':
-            raise RuntimeError('/tmp/obeg-document-x/document.pdf')
-        warnings = ['Only the first 20 of 31 pages were read.'] if source.ref == 'long.pdf' else []
-        return DocumentReading(
-            name=source.ref, text='', screenshots=[], styles=StyleHints(), warnings=warnings
-        )
+async def test_a_learn_turn_streams_steps_and_saves_the_brand(store: Store) -> None:
+    script = Script([VIEW, READ], [UPDATE], [TextPart('Learned the red.')])
+    events = await store.turn(script, [WEBSITE, GUIDE])
 
-    async def respond(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-        prompt = str(messages[0].parts[0])
-        if 'slow.pdf' in prompt:
-            await asyncio.sleep(30)
-        name = next(name for name in ANSWERS if name in prompt)
-        return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, ANSWERS[name])])
-
-    monkeypatch.setattr(service, 'read', read)
-    with extraction_agent.override(model=FunctionModel(respond)):
-        yield
-
-
-def cost_log(repo: JsonBrandRepository) -> CostLog:
-    return CostLog(repo.root / 'costs.jsonl')
-
-
-async def run(repo: JsonBrandRepository, *sources: NewSource) -> list[Any]:
-    return [event async for event in learn('acme', list(sources), repo, cost_log(repo))]
-
-
-def saved(repo: JsonBrandRepository) -> Any:
-    brand = repo.get('acme')
-    assert brand is not None
-    return brand
-
-
-async def test_sources_run_lowest_precedence_first_and_are_saved(
-    repo: JsonBrandRepository,
-) -> None:
-    events = await run(repo, GUIDE, NewSource('document', 'past-email.html', b'<html>'))
-    assert [e.ref for e in events if isinstance(e, SourceStarted)] == [
-        'past-email.html',
-        'guide.pdf',
+    assert [e.label for e in events if isinstance(e, Step)] == [
+        f'Viewing {HOME}',
+        'Reading "guide.pdf" p. 2',
+        'Updating the Design system',
     ]
-    learned = [e for e in events if isinstance(e, SourceLearned)]
-    assert [(e.notes, e.changed) for e in learned] == [
-        ('email', ['colours.primary']),
-        ('guide', ['colours.primary']),
-    ]
+    [changed] = [e for e in events if isinstance(e, DesignSystemChanged)]
+    assert changed.brand.design_system.colours['primary'].ref == 'guide.pdf p.2'
+    assert ''.join(e.text for e in events if isinstance(e, TextDelta)) == 'Learned the red.'
     done = events[-1]
-    assert isinstance(done, Done) and (done.learned, done.failed) == (2, 0)
-    assert done.cost.input_tokens == sum(e.cost.input_tokens for e in learned) > 0
-    assert saved(repo) == done.brand
-    assert done.brand.design_system.colours['primary'].value.hex == '#c8102e'
-    assert [(s.ref, s.status) for s in done.brand.sources] == [
-        ('past-email.html', 'learned'),
-        ('guide.pdf', 'learned'),
+    assert isinstance(done, SetupDone)
+    assert done.turn.status == 'completed'
+    assert done.turn.changed[:3] == ['details.website_url', 'theme', 'colours.primary']
+    assert 'logo' in done.turn.changed
+
+    saved = store.brands.get('acme')
+    assert saved == done.brand
+    assert [(s.ref, s.status, s.pages) for s in saved.sources] == [
+        (HOME, 'learned', None),
+        ('guide.pdf', 'learned', 2),
     ]
+    assert [i.origin for i in saved.images] == ['website', 'crop']
+    assert store.files.image('acme', saved.images[1].id) == b'crop-png'
+    assert store.files.source('acme', 'guide.pdf') == b'%PDF'
+
+    [turn] = store.files.setup_chat('acme').turns
+    assert (turn.user_id, turn.sources, turn.reply) == (
+        'u1',
+        [HOME, 'guide.pdf'],
+        'Learned the red.',
+    )
+    assert not any(
+        isinstance(c, BinaryContent)
+        for m in turn.messages
+        for p in m.parts
+        if isinstance(p, UserPromptPart)
+        for c in p.content
+    )
+    [entry] = store.costs.entries(brand_id='acme', kind='setup')
+    assert (entry.ref, entry.outcome) == (turn.id, 'completed')
 
 
-async def test_reader_warnings_are_shown_as_steps_and_kept_with_the_result(
-    repo: JsonBrandRepository,
-) -> None:
-    events = await run(repo, NewSource('document', 'long.pdf', b'%PDF'))
-    warning = 'Only the first 20 of 31 pages were read.'
-    assert warning in [e.message for e in events if isinstance(e, Step)]
-    assert next(e for e in events if isinstance(e, SourceLearned)).warnings == [warning]
+async def test_a_chat_turn_sees_past_turns_compacted_and_corrects(store: Store) -> None:
+    await store.turn(Script([VIEW], [TextPart('Done.')]), [WEBSITE])
+    correction = ToolCallPart('update_design_system', {'theme': {'value': 'dark', 'ref': 'you'}})
+    script = Script([correction], [TextPart('Dark now.')])
+    events = await store.turn(script, [], message='Make it dark')
+
+    first_request = script.requests[0]
+    returns = [p for m in first_request for p in m.parts if isinstance(p, ToolReturnPart)]
+    assert [r.content for r in returns] == ['ok']
+    images = [
+        c
+        for m in first_request
+        for p in m.parts
+        if isinstance(p, UserPromptPart)
+        for c in p.content
+        if not isinstance(c, str)
+    ]
+    assert images == []
+    last = first_request[-1].parts[-1]
+    assert isinstance(last, UserPromptPart) and last.content == 'Make it dark'
+    assert f'Website {HOME} (learned before)' in (script.instructions[0] or '')
+    done = events[-1]
+    assert isinstance(done, SetupDone)
+    assert done.brand.design_system.theme and (
+        done.brand.design_system.theme.source,
+        done.brand.design_system.theme.ref,
+    ) == ('correction', 'you')
 
 
 @pytest.mark.parametrize(
-    ('ref', 'error', 'paid'),
+    ('sources', 'failed'),
     [
-        ('empty.pdf', '"empty.pdf" is empty.', False),
-        ('garbage.pdf', service.failure_message(UnexpectedModelBehavior('')), True),
-        ('crash.pdf', service.failure_message(RuntimeError()), False),
+        ([WEBSITE], {HOME: 'The agent did not read it; ask it to in the chat.'}),
         (
-            'cafe-email.pdf',
-            'This source is from "Caffè Lento", not Acme; nothing was learned from it.',
-            True,
+            [NewSource(kind='document', ref='bad.pdf', data=b'%PDF')],
+            {'bad.pdf': 'Could not read "bad.pdf"; the file may be damaged.'},
         ),
     ],
+    ids=['unread', 'unreadable'],
 )
-async def test_a_failed_source_keeps_the_design_system_and_is_recorded(
-    repo: JsonBrandRepository, ref: str, error: str, paid: bool
+async def test_new_sources_not_read_are_marked_failed(
+    store: Store, sources: list[NewSource], failed: dict[str, str]
 ) -> None:
-    await run(repo, GUIDE)
-    events = await run(repo, NewSource('document', ref, b'%PDF'))
-    failed = next(e for e in events if isinstance(e, SourceFailed))
-    assert failed.error == error
-    assert (failed.cost.input_tokens > 0) is paid
-    brand = saved(repo)
-    assert brand.design_system.colours['primary'].value.hex == '#c8102e'
-    assert [(s.ref, s.status, s.error) for s in brand.sources] == [
-        ('guide.pdf', 'learned', None),
-        (ref, 'failed', error),
-    ]
-    assert events[-1].failed == 1
-    logged = [(e.ref, e.outcome, e.cost) for e in cost_log(repo).entries(brand_id='acme')]
-    assert logged == [('guide.pdf', 'learned', ANY), (ref, 'failed', failed.cost)]
+    events = await store.turn(Script([TextPart('Nothing to see.')]), sources)
+    saved = store.brands.get('acme')
+    assert saved and {s.ref: s.error for s in saved.sources} == failed
+    assert all(s.status == 'failed' for s in saved.sources)
+    if sources[0].data:
+        assert isinstance(events[0], Step) and events[0].label.startswith(
+            'Could not read "bad.pdf"'
+        )
 
 
-async def test_relearning_a_source_replaces_its_record_and_reports_no_change(
-    repo: JsonBrandRepository,
+async def test_a_turn_over_budget_fails_and_rolls_back(
+    store: Store, monkeypatch: pytest.MonkeyPatch, settings: Settings
 ) -> None:
-    await run(repo, GUIDE)
-    events = await run(repo, GUIDE)
-    assert next(e for e in events if isinstance(e, SourceLearned)).changed == []
-    assert [s.ref for s in saved(repo).sources] == ['guide.pdf']
+    monkeypatch.setattr(settings, 'learning_request_limit', 2)
+    events = await store.turn(Script([VIEW], [UPDATE], [TextPart('never')]), [WEBSITE])
+    failed = events[-1]
+    assert isinstance(failed, SetupFailed)
+    assert failed.message.startswith('The agent used up its budget')
+    assert failed.brand.design_system == new_brand().design_system
+    saved = store.brands.get('acme')
+    assert saved and saved.images == [] and saved.design_system == new_brand().design_system
+    assert [(s.status, s.error) for s in saved.sources] == [('failed', failed.message)]
+    assert list((store.brands.folder('acme') / 'images').glob('*')) == []
+    [turn] = store.files.setup_chat('acme').turns
+    assert (turn.status, turn.error, turn.changed) == ('failed', failed.message, [])
 
 
-async def test_one_run_per_brand_at_a_time(repo: JsonBrandRepository) -> None:
-    events = learn('acme', [NewSource('document', 'past-email.html', b'x')], repo, cost_log(repo))
-    first = await anext(events)
-    assert isinstance(first, SourceStarted) and is_learning('acme')
-    with pytest.raises(LearningBusyError):
-        await anext(learn('acme', [], repo, cost_log(repo)))
-    async for _ in events:
-        pass
+async def test_a_stopped_turn_rolls_back_and_keeps_the_chat(store: Store) -> None:
+    script = Script([VIEW], [UPDATE], [TextPart('never')], delay=0.01)
+    events = await store.turn(script, [WEBSITE], stop_after='Updating')
+    done = events[-1]
+    assert isinstance(done, SetupDone) and done.turn.status == 'stopped'
+    saved = store.brands.get('acme')
+    assert saved == new_brand()
+    [turn] = store.files.setup_chat('acme').turns
+    assert 'discarded' in str(turn.messages[-1].parts[0])
     assert not is_learning('acme')
 
 
-async def test_a_source_cancelled_mid_model_still_logs_its_cost(
-    repo: JsonBrandRepository,
-) -> None:
-    asking = asyncio.Event()
+async def test_one_turn_at_a_time_and_unknown_brands(store: Store) -> None:
+    started = asyncio.Event()
+    release = asyncio.Event()
 
-    async def client() -> None:
-        async for event in learn(
-            'acme', [NewSource('document', 'slow.pdf', b'x')], repo, cost_log(repo)
-        ):
-            if isinstance(event, Step) and event.message.startswith('Asking'):
-                asking.set()
+    async def slow(messages: Any, info: Any) -> AsyncIterator[str]:
+        started.set()
+        await release.wait()
+        yield 'ok'
 
-    task = asyncio.create_task(client())
-    await asking.wait()
-    await asyncio.sleep(0.05)
-    task.cancel()
-    with pytest.raises(asyncio.CancelledError):
-        await task
-    assert [(e.ref, e.outcome) for e in cost_log(repo).entries()] == [('slow.pdf', 'failed')]
-    assert not is_learning('acme')
+    async def first_turn() -> list[SetupEvent]:
+        turn = take_setup_turn('acme', [], 'hi', None, store.brands, store.files, store.costs)
+        return [event async for event in turn]
 
-
-async def test_unknown_brand(repo: JsonBrandRepository) -> None:
+    with learning_agent.override(model=FunctionModel(stream_function=slow)):
+        task = asyncio.create_task(first_turn())
+        await started.wait()
+        assert is_learning('acme')
+        with pytest.raises(LearningBusyError):
+            await anext(
+                take_setup_turn('acme', [], 'hi', None, store.brands, store.files, store.costs)
+            )
+        release.set()
+        assert isinstance((await task)[-1], SetupDone)
     with pytest.raises(KeyError):
-        await anext(learn('nope', [], repo, cost_log(repo)))
-
-
-async def test_client_leaving_right_after_a_source_keeps_it(repo: JsonBrandRepository) -> None:
-    events = learn('acme', [GUIDE], repo, cost_log(repo))
-    async for event in events:
-        if isinstance(event, SourceLearned):
-            break
-    await events.aclose()
-    assert [s.status for s in saved(repo).sources] == ['learned']
-    assert not is_learning('acme')
-
-
-async def test_corrections_survive_learning(repo: JsonBrandRepository) -> None:
-    corrected = extraction(colours={'primary': colour('#00ff00')})
-    repo.save(merge(saved(repo), corrected, 'correction', NOW))
-    await run(repo, GUIDE)
-    assert saved(repo).design_system.colours['primary'].source == 'correction'
-
-
-@pytest.mark.parametrize(
-    ('error', 'message'),
-    [
-        (ReadError('"a.pdf" is empty.'), '"a.pdf" is empty.'),
-        (UserError('Set the OPENROUTER_API_KEY environment variable'), 'not set up'),
-        (UsageLimitExceeded('output_tokens_limit'), 'token budget'),
-        (UnexpectedModelBehavior('bad'), 'even after a retry'),
-        (ModelHTTPError(402, 'openai/gpt-6-luna'), 'refused the request (402)'),
-        (ModelHTTPError(503, 'openai/gpt-6-luna'), 'failed (ModelHTTPError); try again'),
-        (ModelAPIError('openai/gpt-6-luna', 'reset'), 'failed (ModelAPIError); try again'),
-        (ValueError('/tmp/secret/path'), 'see the server log'),
-    ],
-)
-def test_failure_messages_are_for_the_user(error: Exception, message: str) -> None:
-    assert message in service.failure_message(error)
-    assert '/tmp' not in service.failure_message(error)
+        await anext(take_setup_turn('nope', [], 'hi', None, store.brands, store.files, store.costs))
+    assert not stop_learning('acme')

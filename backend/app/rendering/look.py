@@ -1,10 +1,12 @@
 """How an Email looks for a Brand: the Design system resolved into concrete colours and fonts."""
 
+import base64
 import hashlib
 import json
 import re
 from dataclasses import asdict, dataclass
 
+from app.config import get_brand_files
 from app.domain.brand import Brand, BrandImage
 from app.domain.colour import HEX, contrast, most_readable
 from app.domain.design_system import ColourRole, Font
@@ -20,6 +22,12 @@ CORNER_RADIUS = {'square': '0', 'rounded': '6px', 'pill': '999px'}
 
 
 @dataclass(frozen=True)
+class LookImage:
+    url: str
+    alt_text: str
+
+
+@dataclass(frozen=True)
 class Look:
     brand_name: str
     theme: Theme
@@ -32,8 +40,8 @@ class Look:
     button_outline: bool
     button_uppercase: bool
     show_logo: bool
-    logo: BrandImage | None
-    images: dict[str, BrandImage]
+    logo: LookImage | None
+    images: dict[str, LookImage]
     website_url: str | None
     company_name: str | None
     postal_address: str | None
@@ -81,7 +89,7 @@ class Look:
         return self.text_on(background)
 
 
-def look_for(brand: Brand, style: EmailStyle | None = None) -> Look:
+def look_for(brand: Brand, style: EmailStyle | None = None, *, inline_crops: bool = False) -> Look:
     """The Email `style` overrides the Design system. A theme other than the palette's swaps
     background and text; primary, accent and button colours stay. Text falls back to near-black
     or near-white when it would be hard to read, and a button that would vanish into the
@@ -118,7 +126,11 @@ def look_for(brand: Brand, style: EmailStyle | None = None) -> Look:
         'button_text': button_text,
     }
 
-    images = {image.id: image for image in brand.images}
+    images = {
+        image.id: LookImage(url=src, alt_text=image.alt_text)
+        for image in brand.images
+        if (src := image_src(brand.id, image, inline=inline_crops))
+    }
     button = style.button or (ds.button_style.value if ds.button_style else None)
     heading_font = style.heading_font or (ds.heading_font.value if ds.heading_font else None)
     body_font = style.body_font or (ds.body_font.value if ds.body_font else None)
@@ -151,6 +163,17 @@ def look_for(brand: Brand, style: EmailStyle | None = None) -> Look:
             dict.fromkeys(f.web_font_url for f in (heading_font, body_font) if f and f.web_font_url)
         ),
     )
+
+
+def image_src(brand_id: str, image: BrandImage, *, inline: bool) -> str | None:
+    """A crop is served by the app for previews and inlined in the HTML that is sent; None
+    when its file is gone."""
+    if image.url is not None:
+        return str(image.url)
+    if not inline:
+        return f'/api/brands/{brand_id}/images/{image.id}.png'
+    png = get_brand_files().image(brand_id, image.id)
+    return f'data:image/png;base64,{base64.b64encode(png).decode()}' if png else None
 
 
 def font_stack(font: Font | None) -> str:

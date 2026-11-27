@@ -17,6 +17,8 @@ type Hex = Annotated[str, StringConstraints(pattern=r'^#[0-9a-fA-F]{6}$', to_low
 class Sourced[T](BaseModel):
     value: T
     source: SourceTag
+    ref: str | None = None
+    """The exact place it came from: a page URL, `guideline.pdf p.4`, or `you`."""
     updated_at: datetime
 
 

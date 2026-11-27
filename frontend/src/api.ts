@@ -1,10 +1,17 @@
+import { getUserId } from './user'
+
 export type SourceTag =
   | 'document'
   | 'website'
   | 'brand_guideline'
   | 'correction'
 
-export type Sourced<T> = { value: T; source: SourceTag; updated_at: string }
+export type Sourced<T> = {
+  value: T
+  source: SourceTag
+  ref?: string | null
+  updated_at: string
+}
 
 export type Colour = { hex: string; usage_note: string }
 export type Font = { family: string; fallback: string }
@@ -67,9 +74,11 @@ export type BrandDetails = {
 
 export type BrandImage = {
   id: string
-  url: string
+  url: string | null
+  origin: 'website' | 'crop'
   label: string
   alt_text: string
+  ref?: string | null
 }
 
 export type BrandSource = {
@@ -78,6 +87,7 @@ export type BrandSource = {
   learned_at: string
   status: 'learned' | 'failed'
   error: string | null
+  pages?: number | null
 }
 
 export type Brand = {
@@ -101,7 +111,7 @@ export type Cost = {
 
 export type CostEntry = {
   at: string
-  kind: 'source' | 'turn'
+  kind: 'source' | 'turn' | 'setup'
   brand_id: string
   session_id: string | null
   ref: string
@@ -112,32 +122,32 @@ export type CostEntry = {
 
 export type CostReport = { total: Cost; entries: CostEntry[] }
 
-export type LearningEvent =
-  | {
-      type: 'source_started'
-      ref: string
-      kind: BrandSource['kind']
-      index: number
-      total: number
-    }
-  | { type: 'step'; ref: string; message: string }
-  | {
-      type: 'source_learned'
-      ref: string
-      notes: string
-      warnings: string[]
-      changed: string[]
-      cost: Cost
-    }
-  | { type: 'source_failed'; ref: string; error: string; cost: Cost }
-  | {
-      type: 'done'
-      brand: Brand
-      learned: number
-      failed: number
-      cost: Cost
-    }
-  | { type: 'error'; message: string }
+export type SetupTurn = {
+  id: string
+  started_at: string
+  user_id: string | null
+  message: string
+  sources: string[]
+  steps: string[]
+  reply: string
+  status: 'completed' | 'stopped' | 'failed'
+  error: string | null
+  changed: string[]
+  cost: Cost
+}
+
+export type SetupEvent =
+  | { type: 'text'; text: string }
+  | { type: 'step'; label: string }
+  | { type: 'design_system'; brand: Brand }
+  | { type: 'done'; turn: SetupTurn; brand: Brand }
+  | { type: 'error'; message: string; turn?: SetupTurn; brand?: Brand }
+
+function request(url: string, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers)
+  headers.set('x-obeg-user', getUserId())
+  return fetch(url, { ...init, headers })
+}
 
 async function errorMessage(response: Response): Promise<string> {
   const body = await response.json().catch(() => null)
@@ -162,7 +172,7 @@ export type PublicConfig = {
 }
 
 export async function getConfig(): Promise<PublicConfig> {
-  return json(await fetch('/api/config'))
+  return json(await request('/api/config'))
 }
 
 export type CostFilter = {
@@ -177,22 +187,18 @@ export async function getCosts(params: CostFilter): Promise<CostReport> {
       Boolean(entry[1]),
     ),
   )
-  return json(await fetch(`/api/costs?${query}`))
+  return json(await request(`/api/costs?${query}`))
 }
 
-const brandUrl = (id: string) => `/api/brands/${encodeURIComponent(id)}`
+export type User = { id: string; name: string; created_at: string }
 
-export async function listBrands(): Promise<Brand[]> {
-  return json(await fetch('/api/brands'))
+export async function listUsers(): Promise<User[]> {
+  return json(await request('/api/users'))
 }
 
-export async function getBrand(id: string): Promise<Brand> {
-  return json(await fetch(brandUrl(id)))
-}
-
-export async function createBrand(name: string): Promise<Brand> {
+export async function createUser(name: string): Promise<User> {
   return json(
-    await fetch('/api/brands', {
+    await request('/api/users', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ name }),
@@ -200,39 +206,77 @@ export async function createBrand(name: string): Promise<Brand> {
   )
 }
 
-export type ProgressEvent = Exclude<LearningEvent, { type: 'error' }>
-export type DoneEvent = Extract<LearningEvent, { type: 'done' }>
+const brandUrl = (id: string) => `/api/brands/${encodeURIComponent(id)}`
+
+export async function listBrands(): Promise<Brand[]> {
+  return json(await request('/api/brands'))
+}
+
+export async function createBrand(name: string): Promise<Brand> {
+  return json(
+    await request('/api/brands', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name }),
+    }),
+  )
+}
+
+export function imageSrc(brandId: string, image: BrandImage): string {
+  return image.url ?? `${brandUrl(brandId)}/images/${image.id}.png`
+}
+
+export async function getSetupChat(brandId: string): Promise<SetupTurn[]> {
+  return json(await request(`${brandUrl(brandId)}/setup`))
+}
+
+export async function stopLearning(brandId: string): Promise<void> {
+  await request(`${brandUrl(brandId)}/learn/stop`, { method: 'POST' })
+}
+
+export type Corrected = { brand: Brand; warnings: string[] }
+
+export async function correctDesignSystem(
+  brandId: string,
+  changes: Record<string, unknown>,
+): Promise<Corrected> {
+  return json(
+    await request(`${brandUrl(brandId)}/design-system`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ changes }),
+    }),
+  )
+}
 
 export type NewSources = { url: string; files: File[]; guidelines: Set<string> }
 
+/** One Setup Turn: new sources and/or a message; resolves with the last event. */
 export async function learn(
   brandId: string,
-  sources: NewSources,
-  onEvent: (event: ProgressEvent) => void,
-): Promise<DoneEvent> {
-  let finished: DoneEvent | null = null
-  let failure: string | null = null
+  turn: { sources?: NewSources; message?: string },
+  onEvent: (event: SetupEvent) => void,
+): Promise<Extract<SetupEvent, { type: 'done' | 'error' }>> {
+  let last: Extract<SetupEvent, { type: 'done' | 'error' }> | null = null
   const form = new FormData()
-  if (sources.url.trim()) form.append('url', sources.url.trim())
-  for (const file of sources.files) {
+  const sources = turn.sources
+  if (sources?.url.trim()) form.append('url', sources.url.trim())
+  for (const file of sources?.files ?? []) {
     form.append('files', file)
-    if (sources.guidelines.has(file.name)) form.append('guidelines', file.name)
+    if (sources?.guidelines.has(file.name)) form.append('guidelines', file.name)
   }
-  const response = await fetch(`${brandUrl(brandId)}/learn`, {
+  if (turn.message?.trim()) form.append('message', turn.message.trim())
+  const response = await request(`${brandUrl(brandId)}/learn`, {
     method: 'POST',
     body: form,
   })
-  await readEvents<LearningEvent>(response, (event) => {
-    if (event.type === 'error') failure = event.message
-    else {
-      if (event.type === 'done') finished = event
-      onEvent(event)
-    }
+  await readEvents<SetupEvent>(response, (event) => {
+    if (event.type === 'done' || event.type === 'error') last = event
+    onEvent(event)
   })
-  if (finished) return finished
+  if (last) return last
   throw new Error(
-    failure ??
-      'Learning stopped before it finished; sources learned so far are saved.',
+    'Learning stopped before it finished; the Design system was not changed.',
   )
 }
 
@@ -294,6 +338,10 @@ export type Email = {
 
 export type SectionComment = { section_id: string; text: string }
 
+export type MemoryEdit = { old: string; new: string }
+
+export type Memory = { text: string; max_chars: number }
+
 export type Turn = {
   id: string
   started_at: string
@@ -303,12 +351,14 @@ export type Turn = {
   status: 'completed' | 'stopped' | 'failed'
   error: string | null
   revision: number | null
+  memory_edits: MemoryEdit[]
   cost: Cost
 }
 
 export type SessionSummary = {
   id: string
   brand_id: string
+  user_id: string
   title: string
   created_at: string
   turns: number
@@ -317,6 +367,7 @@ export type SessionSummary = {
 export type Session = {
   id: string
   brand_id: string
+  user_id: string
   title: string
   created_at: string
   turns: Turn[]
@@ -347,21 +398,41 @@ export type TurnEvent =
   | { type: 'section_removed'; section_id: string; order: string[] }
   | { type: 'style'; rationale: string; html: string }
   | { type: 'inspecting' }
+  | { type: 'memory_updated'; edit: MemoryEdit; memory: string }
   | { type: 'done'; turn: Turn; revision: number | null; title: string }
   | { type: 'error'; message: string; turn?: Turn }
+
+export async function getMemory(brandId: string): Promise<Memory> {
+  return json(await request(`${brandUrl(brandId)}/memory`))
+}
+
+export async function putMemory(
+  brandId: string,
+  text: string,
+): Promise<Memory> {
+  return json(
+    await request(`${brandUrl(brandId)}/memory`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ text }),
+    }),
+  )
+}
 
 const sessionUrl = (id: string) => `/api/sessions/${encodeURIComponent(id)}`
 
 export async function listSessions(brandId: string): Promise<SessionSummary[]> {
-  return json(await fetch(`${brandUrl(brandId)}/sessions`))
+  return json(await request(`${brandUrl(brandId)}/sessions`))
 }
 
 export async function createSession(brandId: string): Promise<Session> {
-  return json(await fetch(`${brandUrl(brandId)}/sessions`, { method: 'POST' }))
+  return json(
+    await request(`${brandUrl(brandId)}/sessions`, { method: 'POST' }),
+  )
 }
 
 export async function getSession(id: string): Promise<Session> {
-  return json(await fetch(sessionUrl(id)))
+  return json(await request(sessionUrl(id)))
 }
 
 export function emailHtmlUrl(sessionId: string): string {
@@ -369,7 +440,7 @@ export function emailHtmlUrl(sessionId: string): string {
 }
 
 export async function stopTurn(sessionId: string): Promise<void> {
-  await fetch(`${sessionUrl(sessionId)}/stop`, { method: 'POST' })
+  await request(`${sessionUrl(sessionId)}/stop`, { method: 'POST' })
 }
 
 export async function sendTurn(
@@ -377,7 +448,7 @@ export async function sendTurn(
   body: { message: string; comments: SectionComment[] },
   onEvent: (event: TurnEvent) => void,
 ): Promise<void> {
-  const response = await fetch(`${sessionUrl(sessionId)}/turns`, {
+  const response = await request(`${sessionUrl(sessionId)}/turns`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
