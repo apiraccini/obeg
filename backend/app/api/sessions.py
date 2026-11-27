@@ -96,13 +96,13 @@ def read_session(session: SessionDep, brand: SessionBrandDep) -> SessionView:
 
 
 @router.get('/sessions/{session_id}/email.html')
-def download_email(session: SessionDep) -> Response:
-    """The latest Revision as sent: the HTML frozen at the end of its Turn."""
+def download_email(session: SessionDep, brand: SessionBrandDep) -> Response:
+    """The latest Revision as sent, rendered with the current Design system like the preview."""
     if session.current is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, 'This Session has no Email yet.')
     name = f'{session.brand_id}-{session.id}-r{session.current.number}.html'
     return Response(
-        session.current.html,
+        render_email(session.current.email, brand, preview=False),
         media_type='text/html',
         headers={'Content-Disposition': f'attachment; filename="{name}"'},
     )
@@ -116,6 +116,10 @@ def checked_turn(new: NewTurn, session: SessionDep, brand: SessionBrandDep) -> N
     if len(new.message) > limit:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT, f'Messages are up to {limit} characters.'
+        )
+    if any(len(c.text) > limit for c in new.comments):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, f'Comments are up to {limit} characters.'
         )
     if not any(s.status == 'learned' for s in brand.sources):
         raise HTTPException(status.HTTP_409_CONFLICT, NOT_LEARNED)

@@ -45,6 +45,9 @@ ANSWERS: dict[str, dict[str, Any]] = {
     'guide.pdf': extraction_args(colours={'primary': colour('#c8102e')}, notes='guide'),
     'long.pdf': extraction_args(notes='long'),
     'garbage.pdf': {'notes': 'not the schema'},
+    'cafe-email.pdf': extraction_args(
+        brand_shown='Caffè Lento', colours={'primary': colour('#d2b48c')}
+    ),
 }
 GUIDE = NewSource('brand_guideline', 'guide.pdf', b'%PDF')
 
@@ -133,6 +136,11 @@ async def test_reader_warnings_are_shown_as_steps_and_kept_with_the_result(
         ('empty.pdf', '"empty.pdf" is empty.', False),
         ('garbage.pdf', service.failure_message(UnexpectedModelBehavior('')), True),
         ('crash.pdf', service.failure_message(RuntimeError()), False),
+        (
+            'cafe-email.pdf',
+            'This source is from "Caffè Lento", not Acme; nothing was learned from it.',
+            True,
+        ),
     ],
 )
 async def test_a_failed_source_keeps_the_design_system_and_is_recorded(

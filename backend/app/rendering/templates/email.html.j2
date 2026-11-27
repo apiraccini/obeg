@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="x-apple-disable-message-reformatting">
+{% for url in look.web_fonts %}
+<link rel="stylesheet" href="{{ url }}">
+{% endfor %}
 <title>{{ subject }}</title>
 {% if preview %}
 <style>
@@ -20,12 +23,14 @@
 <tr><td align="center" style="padding:24px 12px;">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background-color:{{ look.background }};">
 <tbody>
+{% if look.show_logo %}
 <tr><td align="center" style="padding:8px 32px 24px;">
 {% set brand_mark %}
 {% if look.logo %}<img src="{{ look.logo.url }}" alt="{{ look.logo.alt_text or look.brand_name }}" height="48" style="display:block;height:48px;width:auto;max-width:240px;border:0;">{% else %}<span style="font-family:{{ look.heading_font }};font-size:24px;font-weight:700;color:{{ look.heading_on(look.background) }};">{{ look.brand_name }}</span>{% endif %}
 {% endset %}
 {% if look.website_url %}<a href="{{ look.website_url }}" style="text-decoration:none;">{{ brand_mark }}</a>{% else %}{{ brand_mark }}{% endif %}
 </td></tr>
+{% endif %}
 </tbody>
 <tbody{% if preview %} id="obeg-sections"{% endif %}>
 {{ sections }}
@@ -34,7 +39,7 @@
 <tr><td style="padding:32px 32px 8px;border-top:1px solid {{ line }};font-family:{{ look.body_font }};font-size:12px;line-height:18px;color:{{ look.text }};text-align:center;">
 {% if look.company_name or look.postal_address %}<p style="margin:0 0 8px;">{{ [look.company_name, look.postal_address] | select | join(' · ') }}</p>{% endif %}
 {% if look.social_links %}<p style="margin:0 0 8px;">{% for url in look.social_links %}<a href="{{ url }}" style="color:{{ look.text }};">{{ url | social_name }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
-<p style="margin:0;">You are receiving this email from {{ look.brand_name }}. <a href="{{ '{{unsubscribe_url}}' }}" style="color:{{ look.text }};">Unsubscribe</a></p>
+<p style="margin:0;">{{ look.footer_note }} <a href="{{ '{{unsubscribe_url}}' }}" style="color:{{ look.text }};">{{ look.unsubscribe_label }}</a></p>
 </td></tr>
 </tbody>
 </table>

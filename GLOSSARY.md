@@ -58,6 +58,10 @@ _Avoid_: exchange, round
 One state of the Email, produced by a Turn that changed it; each follow-up builds on the previous Revision.
 _Avoid_: version, draft, edit
 
+**Email style**:
+How one Email departs from its Brand's Design system, on the user's request: theme, fonts, button style, logo and footer wording.
+_Avoid_: overrides, theme, settings
+
 **Section**:
 One part of an Email, such as the subject line, hero or call to action.
 _Avoid_: block, component, part

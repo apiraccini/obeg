@@ -229,6 +229,12 @@ export function DesignSystemView({ brand }: { brand: Brand }) {
             </span>
           )}
         />
+        {brand.details.footer_note ? (
+          <Row label="Footer line" item={brand.details.footer_note} />
+        ) : null}
+        {brand.details.unsubscribe_label ? (
+          <Row label="Unsubscribe" item={brand.details.unsubscribe_label} />
+        ) : null}
       </dl>
 
       {brand.images.length > 0 ? (

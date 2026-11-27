@@ -44,6 +44,10 @@ class VoiceExtraction(BaseModel):
 
 
 class Extraction(BaseModel):
+    brand_shown: str | None = Field(
+        description='The brand this source itself is from, as it names itself (logo, sender, '
+        'footer), even if that is not the Brand you were told; null if the source never says.'
+    )
     notes: str = Field(
         description='One or two sentences for the user: what this source showed, and any '
         'conflict you resolved and how.'
@@ -58,6 +62,14 @@ class Extraction(BaseModel):
     voice: VoiceExtraction
     company_name: str | None = Field(description='Legal or trading name, for the footer.')
     postal_address: str | None = Field(description='Postal address, for the footer.')
+    footer_note: str | None = Field(
+        description='"You are receiving this email from <Brand>." translated into the language '
+        'this source writes in; null only when that language is English.'
+    )
+    unsubscribe_label: str | None = Field(
+        description='"Unsubscribe" translated into the language this source writes in; null only '
+        'when that language is English.'
+    )
 
 
 class ImageChoice(BaseModel):

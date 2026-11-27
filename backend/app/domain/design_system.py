@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
+from pydantic.json_schema import SkipJsonSchema
 
 type SourceKind = Literal['document', 'website', 'brand_guideline']
 type SourceTag = SourceKind | Literal['correction']
@@ -27,6 +28,9 @@ class Colour(BaseModel):
 class Font(BaseModel):
     family: str = Field(description='The Brand font, e.g. "Playfair Display".')
     fallback: str = Field(description='Email-safe CSS fallback stack, e.g. "Georgia, serif".')
+    web_font_url: SkipJsonSchema[str | None] = None
+    """Set by code, never by the model: a stylesheet that loads the font where email clients
+    allow web fonts (Apple Mail, iOS); others show the fallback."""
 
 
 class ButtonStyle(BaseModel):

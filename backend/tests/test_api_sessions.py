@@ -16,7 +16,7 @@ from app.storage.costs import CostLog
 from app.storage.sessions import JsonSessionRepository
 from app.studio import agent, service
 from app.studio.agent import studio_agent
-from tests.helpers import VALID, Script, learned_brand, write
+from tests.helpers import VALID, Script, learned_brand, style, write
 
 FIRST_EMAIL: list[list[TextPart | ToolCallPart]] = [
     [TextPart('Building it.'), write('subject', 'subject')],
@@ -155,7 +155,9 @@ def test_a_refused_call_restores_the_preview(client: TestClient) -> None:
     ) in stream
 
 
-def test_a_failed_turn_is_rolled_back_and_costed(client: TestClient, stores: Any) -> None:
+def test_a_failed_turn_is_rolled_back_costed_and_kept_out_of_the_history(
+    client: TestClient, stores: Any
+) -> None:
     session_id = new_session(client)
     turn(client, session_id, Script(*FIRST_EMAIL))
     bad = write('hero', 'hero', background='banana')
@@ -168,25 +170,41 @@ def test_a_failed_turn_is_rolled_back_and_costed(client: TestClient, stores: Any
     view = client.get(f'/api/sessions/{session_id}').json()
     assert view['current']['number'] == 1
     assert view['current']['email']['sections'][2]['fields']['body'] == VALID['text']['body']
-    _, _, costs = stores
+    assert view['turns'][1]['error'] == error['message']
+    _, sessions, costs = stores
     assert [e.outcome for e in costs.entries(session_id=session_id)] == ['completed', 'failed']
+    saved = sessions.get(session_id)
+    assert saved is not None and 'banana' in str(saved.turns[1].messages)
+
+    after = Script([TextPart('Ok.')])
+    turn(client, session_id, after)
+    assert 'banana' not in str(after.requests[0])
 
 
-def test_set_theme_sends_the_whole_preview(client: TestClient) -> None:
+def test_set_style_sends_the_whole_preview(client: TestClient) -> None:
     session_id = new_session(client)
     script = Script(
-        [ToolCallPart('set_theme', {'theme': 'dark', 'rationale': 'Asked.'})], [TextPart('Dark.')]
+        [
+            ToolCallPart(
+                'set_style', {'style': style(theme='dark').model_dump(), 'rationale': 'Asked.'}
+            )
+        ],
+        [TextPart('Dark.')],
     )
     stream = turn(client, session_id, script)
-    [theme] = [d for name, d in stream if name == 'theme']
-    assert theme['theme'] == 'dark' and '<html' in theme['html']
+    [changed] = [d for name, d in stream if name == 'style']
+    assert changed['rationale'] == 'Asked.' and '<html' in changed['html']
 
 
-def test_a_changed_design_system_is_mentioned_next_turn(client: TestClient, stores: Any) -> None:
+def test_a_changed_design_system_shows_in_the_download_and_is_mentioned_next_turn(
+    client: TestClient, stores: Any
+) -> None:
     session_id = new_session(client)
     turn(client, session_id, Script(*FIRST_EMAIL))
     brands, _, _ = stores
-    brands.save(learned_brand(primary='#00ff00'))
+    brands.save(learned_brand(primary='#0000aa'))
+    download = client.get(f'/api/sessions/{session_id}/email.html')
+    assert '#0000aa' in download.text
     script = Script([TextPart('Noted.')])
     turn(client, session_id, script)
     assert service.DESIGN_SYSTEM_CHANGED in (script.instructions[0] or '')
@@ -198,6 +216,12 @@ def test_a_changed_design_system_is_mentioned_next_turn(client: TestClient, stor
         ('new', {'message': 'Hi'}, 409, sessions_api.NOT_LEARNED),
         ('acme', {'message': '   '}, 422, 'Write a message.'),
         ('acme', {'message': 'x' * 4001}, 422, 'Messages are up to 4000 characters.'),
+        (
+            'acme',
+            {'message': '', 'comments': [{'section_id': 'hero', 'text': 'x' * 4001}]},
+            422,
+            'Comments are up to 4000 characters.',
+        ),
     ],
 )
 def test_turns_are_refused_before_streaming(

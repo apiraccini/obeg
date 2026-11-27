@@ -11,6 +11,9 @@ class BrandDetails(BaseModel):
     postal_address: Sourced[str] | None = None
     website_url: Sourced[HttpUrl] | None = None
     social_links: Sourced[list[HttpUrl]] | None = None
+    footer_note: Sourced[str] | None = None
+    """The footer's "You are receiving this email from…" line, in the Brand's language."""
+    unsubscribe_label: Sourced[str] | None = None
 
 
 class BrandImage(BaseModel):

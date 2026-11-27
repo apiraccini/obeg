@@ -11,3 +11,4 @@ Every Turn's model messages are saved, and a history processor shrinks earlier T
 ## Consequences
 
 - Screenshots from `view_email` are dropped from saved and compacted messages; the model sees each one only in the Turn that took it.
+- Thinking parts are kept in saved messages but dropped when compacting, so past reasoning is never resent.

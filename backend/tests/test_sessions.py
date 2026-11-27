@@ -77,7 +77,7 @@ def test_a_session_round_trips_with_its_model_messages(tmp_path: Path) -> None:
                     turn_id='t1',
                     created_at=NOW,
                     email=Email(sections=[section('hero')]),
-                    html='<table></table>',
+                    look='abc123',
                 )
             ],
         }

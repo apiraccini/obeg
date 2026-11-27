@@ -56,7 +56,7 @@ def is_safe(url: object) -> bool:
 
 
 def render_email(email: Email, brand: Brand, *, preview: bool) -> str:
-    look = look_for(brand, email.theme)
+    look = look_for(brand, email.style)
     subject, preheader = email.section('subject'), email.section('preheader')
     sections = Markup('\n').join(
         render_section(look, s.id, s.kind, s.fields, preview=preview) for s in email.body
@@ -122,4 +122,4 @@ def preview_section(
     brand: Brand, email: Email, section_id: str, kind: SectionKind, fields: Mapping[str, Any]
 ) -> str:
     """One Section's preview HTML in the Email's current theme; `fields` may be partial."""
-    return str(render_section(look_for(brand, email.theme), section_id, kind, fields, preview=True))
+    return str(render_section(look_for(brand, email.style), section_id, kind, fields, preview=True))

@@ -65,6 +65,8 @@ def merge(
     details = brand.details.model_dump()
     details['company_name'] = put(details['company_name'], extraction.company_name)
     details['postal_address'] = put(details['postal_address'], extraction.postal_address)
+    details['footer_note'] = put(details['footer_note'], extraction.footer_note)
+    details['unsubscribe_label'] = put(details['unsubscribe_label'], extraction.unsubscribe_label)
     details['website_url'] = put(details['website_url'], website_url)
     details['social_links'] = put(details['social_links'], social_links)
 

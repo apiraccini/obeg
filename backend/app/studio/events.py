@@ -6,7 +6,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, Field
 
 from app.domain.cost import Cost
-from app.domain.email import SectionKind, Theme
+from app.domain.email import SectionKind
 from app.domain.session import SectionComment, Turn
 
 
@@ -43,9 +43,8 @@ class SectionRemoved(BaseModel):
     order: list[str]
 
 
-class ThemeChanged(BaseModel):
-    type: Literal['theme'] = 'theme'
-    theme: Theme
+class StyleChanged(BaseModel):
+    type: Literal['style'] = 'style'
     rationale: str
     html: str
     """The whole preview, since every Section's colours change."""
@@ -62,6 +61,7 @@ class TurnView(BaseModel):
     comments: list[SectionComment]
     reply: str
     status: Literal['completed', 'stopped', 'failed']
+    error: str | None
     revision: int | None
     cost: Cost
 
@@ -88,7 +88,7 @@ type TurnEvent = Annotated[
     | SectionStreaming
     | SectionApplied
     | SectionRemoved
-    | ThemeChanged
+    | StyleChanged
     | Inspecting
     | TurnDone
     | TurnFailed,

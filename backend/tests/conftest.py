@@ -9,10 +9,21 @@ os.environ['OBEG_DATA_DIR'] = tempfile.mkdtemp(prefix='obeg-tests-')
 
 from app.config import Settings, get_settings
 from app.domain.brand import Brand
+from app.readers import fonts
 from app.storage.brands import JsonBrandRepository
 from app.storage.costs import CostLog
 from app.storage.sessions import JsonSessionRepository
 from tests.helpers import NOW, learned_brand
+
+
+@pytest.fixture(autouse=True)
+def no_google_fonts(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Font lookups stay offline; tests that need a web font patch their own."""
+
+    async def not_found(family: str, http: object) -> None:
+        return None
+
+    monkeypatch.setattr(fonts, 'google_font_url', not_found)
 
 
 @pytest.fixture

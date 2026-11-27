@@ -947,3 +947,16 @@ button.how-it-works {
 .how-popover li + li {
   margin-top: 0.4rem;
 }
+
+button.style-chip {
+  height: 2.25rem;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+}
+
+mark.placeholder {
+  background: #fff3a3;
+  color: #111111;
+  border-radius: 3px;
+  padding: 0 2px;
+}

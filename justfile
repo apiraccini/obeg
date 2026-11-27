@@ -2,8 +2,9 @@
 default:
     @just --list
 
-# Install dependencies, Chrome headless shell (skipped if present) and git hooks
+# Install dependencies, Chrome headless shell (skipped if present), git hooks and a `.env` to fill in
 setup:
+    test -f .env || cp .env.example .env
     cd backend && uv sync
     scripts/install-chrome.sh
     cd frontend && bun install
@@ -14,7 +15,7 @@ setup:
 dev: _dev-backend _dev-frontend
 
 _dev-backend:
-    cd backend && uv run fastapi dev
+    cd backend && uv run --env-file ../.env fastapi dev
 
 _dev-frontend:
     cd frontend && bun run dev < /dev/null

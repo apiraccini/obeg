@@ -61,6 +61,8 @@ export type BrandDetails = {
   postal_address: Sourced<string> | null
   website_url: Sourced<string> | null
   social_links: Sourced<string[]> | null
+  footer_note: Sourced<string> | null
+  unsubscribe_label: Sourced<string> | null
 }
 
 export type BrandImage = {
@@ -94,6 +96,7 @@ export type Cost = {
   dollars: number
   seconds: number
   seconds_to_first_section: number | null
+  lower_bound: boolean
 }
 
 export type CostEntry = {
@@ -285,8 +288,7 @@ export type Section = {
 }
 
 export type Email = {
-  theme: 'light' | 'dark' | null
-  theme_rationale: string | null
+  style_rationale: string | null
   sections: Section[]
 }
 
@@ -299,6 +301,7 @@ export type Turn = {
   comments: SectionComment[]
   reply: string
   status: 'completed' | 'stopped' | 'failed'
+  error: string | null
   revision: number | null
   cost: Cost
 }
@@ -342,7 +345,7 @@ export type TurnEvent =
       order: string[]
     }
   | { type: 'section_removed'; section_id: string; order: string[] }
-  | { type: 'theme'; theme: 'light' | 'dark'; rationale: string; html: string }
+  | { type: 'style'; rationale: string; html: string }
   | { type: 'inspecting' }
   | { type: 'done'; turn: Turn; revision: number | null; title: string }
   | { type: 'error'; message: string; turn?: Turn }

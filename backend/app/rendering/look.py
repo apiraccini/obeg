@@ -1,12 +1,14 @@
 """How an Email looks for a Brand: the Design system resolved into concrete colours and fonts."""
 
+import hashlib
+import json
 import re
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 
 from app.domain.brand import Brand, BrandImage
 from app.domain.colour import HEX, contrast, most_readable
 from app.domain.design_system import ColourRole, Font
-from app.domain.email import Theme
+from app.domain.email import EmailStyle, Theme, design_system_style
 
 NEAR_BLACK = '#111111'
 NEAR_WHITE = '#f7f7f7'
@@ -29,12 +31,16 @@ class Look:
     button_radius: str
     button_outline: bool
     button_uppercase: bool
+    show_logo: bool
     logo: BrandImage | None
     images: dict[str, BrandImage]
     website_url: str | None
     company_name: str | None
     postal_address: str | None
     social_links: list[str]
+    footer_note: str
+    unsubscribe_label: str
+    web_fonts: list[str]
 
     @property
     def background(self) -> str:
@@ -47,7 +53,7 @@ class Look:
     def colour(self, ref: object, default: ColourRole = 'primary') -> str:
         """A Colour role, an extra colour name or a hex code; anything else is `default`."""
         if isinstance(ref, str):
-            if HEX.match(ref):
+            if HEX.fullmatch(ref):
                 return ref.lower()
             if (key := ref.strip().lower()) in self.colours:
                 return self.colours[key]
@@ -75,10 +81,12 @@ class Look:
         return self.text_on(background)
 
 
-def look_for(brand: Brand, theme: Theme | None) -> Look:
-    """A `theme` other than the palette's swaps background and text; primary, accent and button
-    colours stay. Text falls back to near-black or near-white when it would be hard to read, and
-    a button that would vanish into the background takes the text colour."""
+def look_for(brand: Brand, style: EmailStyle | None = None) -> Look:
+    """The Email `style` overrides the Design system. A theme other than the palette's swaps
+    background and text; primary, accent and button colours stay. Text falls back to near-black
+    or near-white when it would be hard to read, and a button that would vanish into the
+    background takes the text colour."""
+    style = style or design_system_style()
     ds = brand.design_system
     labelled: Theme = ds.theme.value if ds.theme else 'light'
     roles = {role: c.value.hex for role, c in ds.colours.items()}
@@ -88,7 +96,7 @@ def look_for(brand: Brand, theme: Theme | None) -> Look:
     own_theme: Theme = (
         'light' if contrast(background, '#000000') >= contrast(background, '#ffffff') else 'dark'
     )
-    wanted = theme or labelled
+    wanted = style.theme or labelled
     if wanted != own_theme:
         background, text = text, background
     if contrast(text, background) < BODY_TEXT_CONTRAST:
@@ -111,24 +119,37 @@ def look_for(brand: Brand, theme: Theme | None) -> Look:
     }
 
     images = {image.id: image for image in brand.images}
-    style = ds.button_style.value if ds.button_style else None
+    button = style.button or (ds.button_style.value if ds.button_style else None)
+    heading_font = style.heading_font or (ds.heading_font.value if ds.heading_font else None)
+    body_font = style.body_font or (ds.body_font.value if ds.body_font else None)
     details = brand.details
+    brand_name = details.company_name.value if details.company_name else brand.name
     return Look(
-        brand_name=details.company_name.value if details.company_name else brand.name,
+        brand_name=brand_name,
         theme=wanted,
         language=ds.voice.language.value if ds.voice.language else 'en',
         colours=colours,
-        heading_font=font_stack(ds.heading_font.value if ds.heading_font else None),
-        body_font=font_stack(ds.body_font.value if ds.body_font else None),
-        button_radius=CORNER_RADIUS[style.corner] if style else '6px',
-        button_outline=style is not None and style.fill == 'outline',
-        button_uppercase=style is not None and style.text_case == 'uppercase',
+        heading_font=font_stack(heading_font),
+        body_font=font_stack(body_font),
+        button_radius=CORNER_RADIUS[button.corner] if button else '6px',
+        button_outline=button is not None and button.fill == 'outline',
+        button_uppercase=button is not None and button.text_case == 'uppercase',
+        show_logo=style.show_logo,
         logo=images.get(ds.logo.value) if ds.logo else None,
         images=images,
         website_url=str(details.website_url.value) if details.website_url else None,
         company_name=details.company_name.value if details.company_name else None,
         postal_address=details.postal_address.value if details.postal_address else None,
         social_links=[str(u) for u in details.social_links.value] if details.social_links else [],
+        footer_note=style.footer_note
+        or (details.footer_note.value if details.footer_note else None)
+        or f'You are receiving this email from {brand_name}.',
+        unsubscribe_label=style.unsubscribe_label
+        or (details.unsubscribe_label.value if details.unsubscribe_label else None)
+        or 'Unsubscribe',
+        web_fonts=list(
+            dict.fromkeys(f.web_font_url for f in (heading_font, body_font) if f and f.web_font_url)
+        ),
     )
 
 
@@ -138,3 +159,13 @@ def font_stack(font: Font | None) -> str:
     family = re.sub(r'[\'";{}<>]', '', font.family).strip()
     fallback = re.sub(r'[;{}<>]', '', font.fallback).strip() or DEFAULT_FONT
     return f"'{family}', {fallback}" if family else fallback
+
+
+def fingerprint(brand: Brand) -> str:
+    """Changes exactly when the Brand's Emails would render differently."""
+    look = json.dumps(
+        asdict(look_for(brand)),
+        default=lambda image: image.model_dump(mode='json'),
+        sort_keys=True,
+    )
+    return hashlib.sha1(look.encode()).hexdigest()[:12]

@@ -2,6 +2,8 @@ from typing import Annotated, Any, Literal, Self
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
+from app.domain.design_system import ButtonStyle, Font
+
 type Theme = Literal['light', 'dark']
 
 SAFE_SCHEMES = ('https://', 'http://', 'mailto:')
@@ -109,10 +111,36 @@ class Section(BaseModel):
         return self
 
 
+class EmailStyle(Fields):
+    """How this Email departs from the Design system; null follows the Design system."""
+
+    theme: Theme | None
+    heading_font: Font | None
+    body_font: Font | None
+    button: ButtonStyle | None
+    show_logo: bool = Field(description='False hides the header with the logo.')
+    footer_note: str | None = Field(
+        description='Replaces the footer line "You are receiving this email from <Brand>."; null: '
+        "the Brand's own line."
+    )
+    unsubscribe_label: str | None = Field(description='Label of the unsubscribe link.')
+
+
+def design_system_style() -> EmailStyle:
+    return EmailStyle(
+        theme=None,
+        heading_font=None,
+        body_font=None,
+        button=None,
+        show_logo=True,
+        footer_note=None,
+        unsubscribe_label=None,
+    )
+
+
 class Email(BaseModel):
-    theme: Theme | None = None
-    """None: the Design system's theme."""
-    theme_rationale: str | None = None
+    style: EmailStyle = Field(default_factory=design_system_style)
+    style_rationale: str | None = None
     sections: list[Section] = []
 
     @model_validator(mode='after')

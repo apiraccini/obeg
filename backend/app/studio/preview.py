@@ -1,6 +1,7 @@
 """Agent events to preview updates: partial Sections rendered while their arguments stream
-(ADR 0005, 0007), applied or removed Sections, and theme changes."""
+(ADR 0005, 0007), applied or removed Sections, and style changes."""
 
+import logging
 import time
 from dataclasses import dataclass, field
 from typing import Any
@@ -22,16 +23,18 @@ from app.config import get_settings
 from app.domain.cost import Cost
 from app.domain.email import FIELDS, section_id_for
 from app.rendering.render import preview_section, render_email
-from app.studio.agent import REMOVE_SECTION, SET_THEME, VIEW_EMAIL, WRITE_SECTION, TurnState
+from app.studio.agent import REMOVE_SECTION, SET_STYLE, VIEW_EMAIL, WRITE_SECTION, TurnState
 from app.studio.events import (
     Inspecting,
     SectionApplied,
     SectionRemoved,
     SectionStreaming,
+    StyleChanged,
     TextDelta,
-    ThemeChanged,
     TurnEvent,
 )
+
+log = logging.getLogger('obeg.studio')
 
 
 @dataclass
@@ -57,7 +60,16 @@ class Stream:
 
 
 def preview_updates(event: Any, stream: Stream, state: TurnState) -> list[TurnEvent]:
-    """Turns one agent event into the preview and chat updates it causes."""
+    """Turns one agent event into the preview and chat updates it causes. Best effort: an
+    update that cannot be built is skipped, never failing the Turn; the tools decide the Email."""
+    try:
+        return updates(event, stream, state)
+    except Exception:
+        log.exception('preview update skipped')
+        return []
+
+
+def updates(event: Any, stream: Stream, state: TurnState) -> list[TurnEvent]:
     match event:
         case PartStartEvent(part=TextPart(content=text)):
             text = f'\n\n{text}' if stream.reply else text
@@ -103,7 +115,8 @@ def streaming_section(index: int, stream: Stream, state: TurnState) -> list[Turn
         return []
     kind, section_id = complete.get('kind'), complete.get('section_id')
     fields = partial.get('fields')
-    if kind not in FIELDS or not isinstance(section_id, str) or not isinstance(fields, dict):
+    known_kind = isinstance(kind, str) and kind in FIELDS
+    if not known_kind or not isinstance(section_id, str) or not isinstance(fields, dict):
         return []
     stream.rendered_at[index] = now
     if stream.first_section is None:
@@ -126,9 +139,9 @@ def applied(tool: str, args: dict[str, Any], retried: bool, state: TurnState) ->
     """The preview after a tool ran; a refused `write_section` restores what was there."""
     email = state.email
     order = [s.id for s in email.body]
-    if tool == SET_THEME and not retried and email.theme:
+    if tool == SET_STYLE and not retried:
         html = render_email(email, state.brand, preview=True)
-        return [ThemeChanged(theme=email.theme, rationale=email.theme_rationale or '', html=html)]
+        return [StyleChanged(rationale=email.style_rationale or '', html=html)]
     if tool not in (WRITE_SECTION, REMOVE_SECTION):
         return []
     section_id = section_id_for(str(args.get('kind')), str(args.get('section_id', '')))

@@ -36,8 +36,16 @@ Work items for obeg. Due Monday 2026-11-30.
   - [x] Info texts: empty-Session guide with example prompts, "How it works" popover
   - [x] Browser test in Docker with two Brands: first Email, follow-up, Section comments, dark theme, off-brand request, Stop, reload
 - [x] Diagrams of each part with archify in `docs/diagrams/`: `general`, `learning`, `studio`
-- [ ] Evaluation plan (design only, drafted mid-week)
-- [ ] Two contrasting demo brands, with screenshots
+- [x] Refinements
+  - [x] Revision keeps Sections only; preview and download render from the current Design system
+  - [x] Failures: failed Turns keep their error, cut-off costs shown as lower bounds, live preview best effort
+  - [x] Email style: `set_style` for theme, fonts, button, logo and footer wording, with its Rationale
+  - [x] Footer in the Brand's language; Google web fonts linked in the email
+  - [x] Placeholders highlighted; Copy and Download ask first
+  - [x] Brand guard: a source about another brand is refused
+  - [x] Rationale describes the Section, not the edit; `just dev` loads `.env`
+- [ ] Demo brands: the 4 dev brands learned clean and committed in `data/brands/`; screenshots of the best two
+- [ ] Evaluation plan (design only)
 - [ ] README, written incrementally from the ADRs
 
 ## Stretch

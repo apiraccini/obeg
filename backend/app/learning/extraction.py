@@ -3,7 +3,8 @@
 import asyncio
 import hashlib
 import json
-from dataclasses import dataclass, field
+import re
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 
 import httpx
@@ -18,6 +19,7 @@ from app.learning.checks import contrast_problems, loads_as_image
 from app.learning.merge import merge
 from app.learning.schema import Extraction, WebsiteExtraction
 from app.readers.document import DocumentReading, image_media_type
+from app.readers.fonts import with_web_fonts
 from app.readers.page import ImageCandidate, ParsedPage
 from app.readers.styles import StyleHints
 from app.readers.website import WebsiteReading
@@ -55,9 +57,15 @@ Rules:
   they will be paired with (text on background, button text on button background).
 - Website images: keep the ones worth showing in an email, by index. The logo should be the
   Brand's logo or wordmark as an image file; use null if there is none.
+- Footer wording is the one thing you write rather than report: when the source is not in
+  English, translate the footer line and "Unsubscribe" into its language.
 - In notes, tell the user in one or two plain sentences what this source showed and any
   conflict you resolved (e.g. a printed hex that differs from the colour on the page).
 """
+
+
+class OtherBrandError(Exception):
+    """The source is about another brand; the message is shown to the user."""
 
 
 @dataclass(frozen=True)
@@ -121,7 +129,9 @@ async def extract(
             output_tokens_limit=settings.learning_output_tokens_limit,
         ),
     )
-    return result.output
+    learned = result.output
+    design_system = await with_web_fonts(learned.brand.design_system, http)
+    return replace(learned, brand=learned.brand.model_copy(update={'design_system': design_system}))
 
 
 async def apply_document(ctx: RunContext[ExtractionDeps], extraction: Extraction) -> Learned:
@@ -185,6 +195,11 @@ def apply(
     warnings: list[str] | None = None,
 ) -> Learned:
     deps = ctx.deps
+    shown = extraction.brand_shown
+    if shown and not is_same_brand(shown, deps.brand):
+        raise OtherBrandError(
+            f'This source is from "{shown}", not {deps.brand.name}; nothing was learned from it.'
+        )
     brand = merge(
         deps.brand,
         extraction,
@@ -202,6 +217,18 @@ def apply(
             + '\n'.join(f'- {p}' for p in problems)
         )
     return Learned(brand=brand, notes=extraction.notes, warnings=[*(warnings or []), *problems])
+
+
+def is_same_brand(shown: str, brand: Brand) -> bool:
+    """Names match when one holds the other, ignoring case, punctuation and notes in brackets,
+    so "Liquid Death Mountain Water" is Liquid Death and "Oatly" is "Oatly (test)"."""
+
+    def key(name: str) -> str:
+        return re.sub(r'\W+', '', re.sub(r'\(.*?\)', '', name).casefold())
+
+    company = brand.details.company_name
+    names = [key(n) for n in (brand.name, company.value if company else '') if key(n)]
+    return any(key(shown) in name or name in key(shown) for name in names)
 
 
 def image_id(url: str) -> str:

@@ -21,11 +21,14 @@ class Turn(BaseModel):
     reply: str = ''
     """The agent's text to the user, as shown in the chat."""
     status: Literal['completed', 'stopped', 'failed']
+    error: str | None = None
+    """Why a failed Turn failed, as shown to the user."""
     revision: int | None = None
     """Number of the Revision this Turn produced; None when it changed nothing."""
     cost: Cost = Cost()
     messages: list[ModelMessage] = []
-    """The model messages of this Turn only, as Pydantic AI saved them."""
+    """The model messages of this Turn only, as Pydantic AI saved them; a failed Turn keeps
+    them for diagnosis, but they are never sent to the model again."""
 
 
 class Revision(BaseModel):
@@ -33,8 +36,9 @@ class Revision(BaseModel):
     turn_id: str
     created_at: datetime
     email: Email
-    html: str
-    """The Email as sent, rendered at the end of its Turn."""
+    look: str
+    """Fingerprint of the Brand's look when this Revision was made; HTML is always rendered
+    from the current Design system."""
 
 
 class Session(BaseModel):

@@ -7,6 +7,7 @@ import {
 } from 'react'
 import { type Brand, emailHtmlUrl, type SectionKind } from '../api'
 import { config, KIND_LABELS } from '../config'
+import { plural, withPlaceholders } from '../format'
 import { HowItWorks } from './HowItWorks'
 
 export type Streaming = { id: string; kind: SectionKind; rationale: string }
@@ -20,6 +21,8 @@ type Props = {
   inspecting: boolean
   sessionId: string
   hasEmail: boolean
+  styleRationale: string | null
+  placeholders: string[]
   onSelect: ((sectionId: string) => void) | null
   children: ReactNode
 }
@@ -33,6 +36,8 @@ export function Preview({
   inspecting,
   sessionId,
   hasEmail,
+  styleRationale,
+  placeholders,
   onSelect,
   children,
 }: Props) {
@@ -62,7 +67,15 @@ export function Preview({
   }
   const from = brand.details.company_name?.value ?? brand.name
 
+  function sendAnyway(action: string): boolean {
+    if (placeholders.length === 0) return true
+    return window.confirm(
+      `${plural(placeholders.length, 'placeholder')} still in the Email (${placeholders.join(', ')}). ${action} anyway?`,
+    )
+  }
+
   async function copy() {
+    if (!sendAnyway('Copy')) return
     try {
       const response = await fetch(emailHtmlUrl(sessionId))
       await navigator.clipboard.writeText(await response.text())
@@ -96,6 +109,7 @@ export function Preview({
           />
         </section>
         <div className="preview-actions">
+          {styleRationale ? <StyleChip rationale={styleRationale} /> : null}
           <HowItWorks />
           <span className="muted small" role="status">
             {copied}
@@ -104,7 +118,14 @@ export function Preview({
             Copy HTML
           </button>
           {hasEmail ? (
-            <a className="button" href={emailHtmlUrl(sessionId)} download>
+            <a
+              className="button"
+              href={emailHtmlUrl(sessionId)}
+              download
+              onClick={(event) => {
+                if (!sendAnyway('Download')) event.preventDefault()
+              }}
+            >
               Download
             </a>
           ) : (
@@ -149,14 +170,42 @@ function InboxLine({
   text: string
   onClick: (() => void) | null
 }) {
-  if (!onClick) return <span className={className}>{text}</span>
+  const marked = withPlaceholders(text).map((part, i) =>
+    typeof part === 'string' ? (
+      part
+    ) : (
+      // biome-ignore lint/suspicious/noArrayIndexKey: parts of one fixed string
+      <mark key={i} className="placeholder">
+        {part.mark}
+      </mark>
+    ),
+  )
+  if (!onClick) return <span className={className}>{marked}</span>
   return (
     <button
       type="button"
       className={`${className} inbox-line`}
       onClick={onClick}
     >
-      {text}
+      {marked}
     </button>
+  )
+}
+
+function StyleChip({ rationale }: { rationale: string }) {
+  return (
+    <>
+      <button
+        type="button"
+        className="style-chip"
+        popoverTarget="style-rationale"
+      >
+        Style
+      </button>
+      <div id="style-rationale" className="how-popover" popover="auto">
+        <h2>Why the Email looks this way</h2>
+        <p>{rationale}</p>
+      </div>
+    </>
   )
 }

@@ -1,6 +1,6 @@
 import re
 
-HEX = re.compile(r'^#[0-9a-fA-F]{6}$')
+HEX = re.compile(r'#[0-9a-fA-F]{6}')
 
 
 def luminance(hex_colour: str) -> float:

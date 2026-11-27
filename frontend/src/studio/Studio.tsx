@@ -15,6 +15,7 @@ import {
   stopTurn,
   type TurnEvent,
 } from '../api'
+import { placeholdersIn } from '../format'
 import { brandsQuery, configQuery, costsQuery, sessionQuery } from '../queries'
 import { Chat } from './Chat'
 import { arrange, replaceDocument, select, showSection } from './frame'
@@ -85,6 +86,9 @@ function StudioSession({
   const [selected, setSelected] = useState<string | null>(null)
   const [comments, setComments] = useState<SectionComment[]>([])
   const [inspecting, setInspecting] = useState(false)
+  const [styleRationale, setStyleRationale] = useState(
+    session.current?.email.style_rationale ?? null,
+  )
   const learned = brand.sources.some((s) => s.status === 'learned')
 
   const turn = useMutation({
@@ -109,6 +113,7 @@ function StudioSession({
           if (doc) replaceDocument(doc, fresh.preview_html)
           const kept = knownOf(fresh)
           setKnown(kept)
+          setStyleRationale(fresh.current?.email.style_rationale ?? null)
           setComments(input.comments.filter((c) => c.section_id in kept))
         }
       } finally {
@@ -186,8 +191,9 @@ function StudioSession({
         remember(event.section_id, null)
         setStreaming(null)
         return
-      case 'theme':
+      case 'style':
         if (doc) replaceDocument(doc, event.html)
+        setStyleRationale(event.rationale)
         return
       case 'inspecting':
       case 'done':
@@ -267,6 +273,12 @@ function StudioSession({
         inspecting={inspecting}
         sessionId={sessionId}
         hasEmail={session.current !== null && !busy}
+        styleRationale={styleRationale}
+        placeholders={placeholdersIn(
+          Object.values(known).flatMap((s) =>
+            Object.values(s.fields).filter((v) => typeof v === 'string'),
+          ),
+        )}
         onSelect={
           busy || !learned ? null : (id) => pick(id in known ? id : null)
         }

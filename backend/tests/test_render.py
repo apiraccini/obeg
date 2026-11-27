@@ -1,14 +1,15 @@
+from datetime import timedelta
 from typing import Any
 
 import pytest
 
 from app.domain.brand import Brand, BrandDetails, BrandImage
 from app.domain.colour import contrast
-from app.domain.design_system import DesignSystem
+from app.domain.design_system import ButtonStyle, DesignSystem, Font
 from app.domain.email import Email
-from app.rendering.look import NEAR_BLACK, NEAR_WHITE, look_for
+from app.rendering.look import NEAR_BLACK, NEAR_WHITE, fingerprint, look_for
 from app.rendering.render import render_email, render_section, social_name
-from tests.helpers import NOW, VALID, colour, section
+from tests.helpers import NOW, VALID, colour, learned_brand, section, style
 
 LOGO = BrandImage(id='img-logo', url='https://acme.test/logo.png', label='logo', alt_text='Acme')
 HERO = BrandImage(id='img-hero', url='https://acme.test/hero.jpg', label='hero', alt_text='Run')
@@ -72,7 +73,7 @@ def test_the_other_theme_swaps_background_and_text_and_stays_readable(
     background: str,
     text: str,
 ) -> None:
-    look = look_for(brand(ds_theme, colours=colours), wanted)
+    look = look_for(brand(ds_theme, colours=colours), style(theme=wanted))
     assert (look.background, look.text) == (background, text)
     assert contrast(look.text, look.background) >= 4.5
 
@@ -98,7 +99,7 @@ def test_the_other_theme_swaps_background_and_text_and_stays_readable(
 def test_buttons_are_visible_and_readable(
     ds_theme: str, colours: dict[str, str], button_background: str, button_text: str
 ) -> None:
-    look = look_for(brand(ds_theme, colours=colours), None)
+    look = look_for(brand(ds_theme, colours=colours))
     assert (look.colours['button_background'], look.colours['button_text']) == (
         button_background,
         button_text,
@@ -211,6 +212,31 @@ def test_a_hero_button_on_its_own_colour_takes_a_readable_fill() -> None:
     assert f'background-color:{look.text_on("#c8102e")}' in html
 
 
+LOBSTER = 'https://fonts.googleapis.com/css2?family=Lobster'
+
+
+def test_the_email_style_overrides_the_design_system() -> None:
+    overrides = style(
+        heading_font=Font(family='Lobster', fallback='cursive', web_font_url=LOBSTER),
+        button=ButtonStyle(corner='pill', fill='solid', text_case='uppercase'),
+        show_logo=False,
+        footer_note='Ricevi questa email da Acme.',
+        unsubscribe_label='Annulla iscrizione',
+    )
+    email = Email(style=overrides, sections=EMAIL.sections)
+    html = render_email(email, brand(colours=LIGHT), preview=False)
+    for expected in [
+        'font-family:&#39;Lobster&#39;, cursive',
+        'border-radius:999px',
+        f'<link rel="stylesheet" href="{LOBSTER}">',
+        'text-transform:uppercase',
+        'Ricevi questa email da Acme. <a',
+        '>Annulla iscrizione</a>',
+    ]:
+        assert expected in html
+    assert f'src="{LOGO.url}"' not in html and 'receiving this email' not in html
+
+
 def test_without_a_logo_the_header_shows_the_name() -> None:
     html = render_email(Email(), brand(logo=False, colours=LIGHT), preview=False)
     assert '<img' not in html and '>Acme Ltd</span>' in html
@@ -226,3 +252,30 @@ def test_without_a_logo_the_header_shows_the_name() -> None:
 )
 def test_social_links_are_named_by_host(url: str, name: str) -> None:
     assert social_name(url) == name
+
+
+def test_the_fingerprint_follows_the_look_not_when_it_was_learned() -> None:
+    brand = learned_brand()
+    later = brand.design_system.colours['primary'].model_copy(
+        update={'updated_at': NOW + timedelta(days=1)}
+    )
+    relearned = brand.model_copy(
+        update={
+            'design_system': brand.design_system.model_copy(update={'colours': {'primary': later}})
+        }
+    )
+    assert fingerprint(relearned) == fingerprint(brand)
+    assert fingerprint(learned_brand(primary='#0000aa')) != fingerprint(brand)
+
+
+def test_the_footer_speaks_the_brands_language() -> None:
+    italian = brand(colours=LIGHT)
+    details = BrandDetails.model_validate(
+        italian.details.model_dump()
+        | {
+            'footer_note': sourced('Ricevi questa email da Acme.'),
+            'unsubscribe_label': sourced('Annulla iscrizione'),
+        }
+    )
+    html = render_email(EMAIL, italian.model_copy(update={'details': details}), preview=False)
+    assert 'Ricevi questa email da Acme. <a' in html and '>Annulla iscrizione</a>' in html

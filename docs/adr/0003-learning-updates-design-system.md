@@ -6,3 +6,7 @@ Adding a Brand source updates the Brand's existing Design system rather than reb
 
 - **Rebuild from all sources on each change**: simpler to reason about, but it silently drops Corrections, and a non-deterministic model can make a good Design system worse.
 - **Keep every version**: safe, but versioning is more than this project needs.
+
+## Consequences
+
+- Every extraction names the brand its source is from; a source about another brand fails and changes nothing, so a stray file cannot leak another brand's colours or address.

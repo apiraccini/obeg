@@ -4,6 +4,9 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic_ai import ModelResponse, TextPart
+from pydantic_ai.messages import ModelResponseState
+from pydantic_ai.usage import RequestUsage
 
 from app.config import get_cost_log
 from app.domain.cost import Cost, CostEntry
@@ -67,3 +70,20 @@ def test_a_missing_empty_or_torn_log_has_no_entries(tmp_path: Path, content: str
     if content is not None:
         path.write_text(content)
     assert CostLog(path).entries() == []
+
+
+@pytest.mark.parametrize(
+    ('state', 'usage', 'lower_bound'),
+    [
+        ('complete', RequestUsage(input_tokens=10, output_tokens=2), False),
+        ('interrupted', RequestUsage(input_tokens=10, output_tokens=2), False),
+        ('interrupted', RequestUsage(), True),
+    ],
+)
+def test_a_response_cut_before_its_usage_makes_the_cost_a_lower_bound(
+    state: ModelResponseState, usage: RequestUsage, lower_bound: bool
+) -> None:
+    cut = ModelResponse(parts=[TextPart('Hi')], usage=usage, state=state)
+    cost = Cost.of([ModelResponse(parts=[], usage=RequestUsage(input_tokens=5)), cut], 1)
+    assert cost.lower_bound is lower_bound
+    assert (cost + Cost()).lower_bound is lower_bound

@@ -12,6 +12,8 @@ class Cost(BaseModel):
     seconds: float = 0.0
     seconds_to_first_section: float | None = None
     """Turns only: from the user's message to the first Section in the preview."""
+    lower_bound: bool = False
+    """A response was cut off before the model reported its usage, so the real cost is higher."""
 
     def __add__(self, other: Cost) -> Cost:
         return Cost(
@@ -19,6 +21,7 @@ class Cost(BaseModel):
             output_tokens=self.output_tokens + other.output_tokens,
             dollars=self.dollars + other.dollars,
             seconds=round(self.seconds + other.seconds, 1),
+            lower_bound=self.lower_bound or other.lower_bound,
         )
 
     @classmethod
@@ -29,6 +32,10 @@ class Cost(BaseModel):
             output_tokens=sum(r.usage.output_tokens for r in responses),
             dollars=float(sum(r.usage.cost or 0 for r in responses)),
             seconds=round(seconds, 1),
+            lower_bound=any(
+                r.state == 'interrupted' and not r.usage.input_tokens + r.usage.output_tokens
+                for r in responses
+            ),
         )
 
 

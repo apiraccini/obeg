@@ -8,7 +8,7 @@ from pydantic_ai import ModelMessage, ModelResponse, ToolCallPart, ToolReturnPar
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from app.domain.brand import Brand
-from app.learning.extraction import Learned, extract, extraction_agent, image_id
+from app.learning.extraction import Learned, extract, extraction_agent, image_id, is_same_brand
 from app.learning.merge import merge
 from app.readers.document import DocumentReading
 from app.readers.page import ImageCandidate, Organization, ParsedPage
@@ -206,3 +206,16 @@ async def test_document_prompt_attaches_screenshots_and_says_the_design_system_i
     assert 'Empty: this is the first source.' in prompt
     assert '## Image candidates' not in prompt
     assert [a.media_type for a in attachments] == ['image/png']
+
+
+@pytest.mark.parametrize(
+    ('shown', 'same'),
+    [
+        ('ACME Running Co.', True),
+        ('acme', True),
+        ('Caffè Lento', False),
+    ],
+)
+def test_a_source_is_about_the_brand_when_the_names_match(shown: str, same: bool) -> None:
+    brand = new_brand().model_copy(update={'name': 'Acme (test brand)'})
+    assert is_same_brand(shown, brand) is same

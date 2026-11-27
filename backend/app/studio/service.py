@@ -4,7 +4,6 @@ A completed Turn that changed the Email saves a Revision; a stopped Turn keeps t
 its changes; a failed Turn is rolled back. Every outcome writes a cost entry.
 """
 
-import asyncio
 import logging
 from collections.abc import AsyncGenerator
 from datetime import UTC, datetime
@@ -22,12 +21,9 @@ from pydantic_ai import (
 )
 from pydantic_ai.exceptions import (
     AgentRunError,
-    ModelAPIError,
-    ModelHTTPError,
     RunCancelled,
     UnexpectedModelBehavior,
     UsageLimitExceeded,
-    UserError,
 )
 
 from app.config import get_settings
@@ -35,7 +31,8 @@ from app.domain.brand import Brand
 from app.domain.cost import CostEntry
 from app.domain.email import Email
 from app.domain.session import Revision, SectionComment, Session, Turn
-from app.rendering.render import render_email
+from app.rendering.look import fingerprint
+from app.runs import OneAtATime, model_service_failure
 from app.storage.brands import JsonBrandRepository
 from app.storage.costs import CostLog
 from app.storage.sessions import JsonSessionRepository
@@ -57,13 +54,12 @@ class TurnBusyError(Exception):
     pass
 
 
-_locks: dict[str, asyncio.Lock] = {}
+_turns = OneAtATime()
 _tokens: dict[str, CancellationToken] = {}
 
 
 def is_busy(session_id: str) -> bool:
-    lock = _locks.get(session_id)
-    return lock is not None and lock.locked()
+    return _turns.busy(session_id)
 
 
 async def take_turn(
@@ -81,7 +77,7 @@ async def take_turn(
         raise KeyError(session_id)
     if is_busy(session_id):
         raise TurnBusyError(session_id)
-    async with _locks.setdefault(session_id, asyncio.Lock()):
+    async with _turns.lock(session_id):
         _tokens[session_id] = token = CancellationToken()
         try:
             async for event in run(session, brand, message, comments, token, sessions, costs):
@@ -118,7 +114,7 @@ async def run(
     current = session.current
     email = current.email if current else Email()
     state = TurnState(brand=brand, email=email, new_email=not email.body)
-    if current and render_email(current.email, brand, preview=False) != current.html:
+    if current and current.look != fingerprint(brand):
         state.design_system_note = DESIGN_SYSTEM_CHANGED
     stream = Stream()
     history = [m for t in session.turns if t.status != 'failed' for m in t.messages]
@@ -126,13 +122,23 @@ async def run(
     revision = None
     with capture_run_messages() as messages:
 
-        def close(status: Literal['completed', 'stopped', 'failed']) -> Session:
+        def close(
+            status: Literal['completed', 'stopped', 'failed'], error: str | None = None
+        ) -> Session:
             """Costs only this Turn's requests: `messages` also holds the history sent."""
             nonlocal turn
+            own = messages[len(history) :]
             if status == 'stopped':
                 turn.messages = stopped_messages(text, stream.reply)
-            cost = stream.cost(messages[len(history) :])
-            turn = turn.model_copy(update={'status': status, 'cost': cost, 'reply': stream.reply})
+            elif status == 'failed':
+                turn.messages = without_screenshots(own)
+            update = {
+                'status': status,
+                'error': error,
+                'cost': stream.cost(own),
+                'reply': stream.reply,
+            }
+            turn = turn.model_copy(update=update)
             return record(
                 session, turn, revision if status == 'completed' else None, sessions, costs
             )
@@ -151,7 +157,7 @@ async def run(
                     turn_id=turn.id,
                     created_at=datetime.now(UTC),
                     email=state.email,
-                    html=render_email(state.email, brand, preview=False),
+                    look=fingerprint(brand),
                 )
                 turn.revision = revision.number
         except RunCancelled:
@@ -160,8 +166,9 @@ async def run(
             return
         except Exception as e:
             log.warning('turn failed session=%s: %r', session.id, e)
-            close('failed')
-            yield TurnFailed(message=failure_message(e), turn=TurnView.of(turn))
+            error = failure_message(e)
+            close('failed', error)
+            yield TurnFailed(message=error, turn=TurnView.of(turn))
             return
         except BaseException:
             close('stopped')
@@ -223,16 +230,12 @@ def record(
 
 def failure_message(error: Exception) -> str:
     match error:
-        case UserError():
-            return 'The model is not set up (check OPENROUTER_API_KEY); see the server log.'
         case UsageLimitExceeded():
             return 'The agent hit its limit for one Turn; nothing was changed. Try a smaller ask.'
         case UnexpectedModelBehavior():
             return 'The model kept giving invalid Sections; nothing was changed. Try again.'
-        case ModelHTTPError(status_code=401 | 402 | 403 as code):
-            return f'The model service refused the request ({code}): check the API key and credit.'
-        case ModelAPIError():
-            return f'The model service failed ({type(error).__name__}); try again later.'
+        case _ if message := model_service_failure(error):
+            return message
         case AgentRunError():
             return 'The agent stopped unexpectedly; nothing was changed.'
         case _:

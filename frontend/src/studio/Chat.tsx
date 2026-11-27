@@ -193,7 +193,9 @@ export function Chat({
               message={turn.message}
               comments={turn.comments}
               reply={turn.reply}
-              note={STATUS_NOTE[turn.status]}
+              note={
+                turn.error ? `Failed: ${turn.error}` : STATUS_NOTE[turn.status]
+              }
             />
           ))}
           {pending ? (

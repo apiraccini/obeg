@@ -4,9 +4,10 @@ Turns compacted (ADR 0008) and the current Email in its instructions."""
 import json
 from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Any, get_args
 
+import httpx
 from pydantic import BaseModel, ValidationError
 from pydantic_ai import (
     Agent,
@@ -18,6 +19,7 @@ from pydantic_ai import (
     ModelResponse,
     ModelRetry,
     RunContext,
+    ThinkingPart,
     ToolCallPart,
     ToolReturn,
     ToolReturnPart,
@@ -36,6 +38,7 @@ from app.domain.email import (
     SINGLE_KINDS,
     ButtonFields,
     Email,
+    EmailStyle,
     HeroFields,
     ImageFields,
     LineFields,
@@ -43,23 +46,25 @@ from app.domain.email import (
     Section,
     SectionKind,
     TextFields,
-    Theme,
     section_id_for,
 )
 from app.readers.base import ReadError
+from app.readers.fonts import with_web_font
 from app.rendering.render import render_email
 from app.rendering.screenshot import screenshot
 
 WRITE_SECTION = 'write_section'
 REMOVE_SECTION = 'remove_section'
-SET_THEME = 'set_theme'
+SET_STYLE = 'set_style'
 VIEW_EMAIL = 'view_email'
 
 INSTRUCTIONS = """\
 You write on-brand marketing emails for an e-commerce Brand, in a chat with a marketer.
 The Email is a list of Sections that our code renders with the Brand's colours, fonts and
-logo; you never write HTML. A fixed header (logo) and footer (Brand details, unsubscribe link)
-are added by code: never write them as Sections.
+logo; you never write HTML. A header (logo) and footer (Brand details, unsubscribe link) are
+added by code: never write them as Sections. Everything else about the look is yours to change
+when the user asks: Section colours through their fields, and theme, fonts, button style, logo
+and footer wording through set_style. Only the unsubscribe link always stays.
 
 How to work:
 - Say one short line about what you are going to do, then call the tools (several
@@ -70,7 +75,9 @@ How to work:
   hero, one or two text Sections, an offer if there is one, and a button.
 - A follow-up: change only the Sections the request is about, by their ids; keep the rest.
 - Every Section gets a Rationale: one or two plain sentences for the marketer on why it looks
-  and reads this way, tied to the Design system (voice, colours, imagery).
+  and reads this way now, tied to the Design system (voice, colours, imagery). Describe the
+  Section as it is, never the edit ("bold black panel so the 30% stands out", not "changed
+  the discount to 30%"); the chat reply is where you say what changed.
 - Write in the Design system's voice and language unless the user asks otherwise.
 - Use only the Brand images listed below, by id. Colours: use Colour roles and the Design
   system's extra colours by name; a hex code only when the user asked for a colour outside
@@ -81,8 +88,11 @@ How to work:
   useful without the answer.
 - If the user asks for something off-brand (a colour outside the Design system, a tone the
   Brand avoids), do it in this Email, say gently in your reply why it departs from the
-  Brand, and flag it in that Section's Rationale. Never change fonts.
-- Light or dark Email on request: call set_theme; the colours adapt by themselves.
+  Brand, and flag it in that Section's Rationale (or the style Rationale).
+- Light or dark Email on request: call set_style with the theme; the colours adapt by
+  themselves.
+- An Email in another language than the Brand's: call set_style once to write the footer note
+  and unsubscribe label in the Email's language.
 - Keep subject lines under 60 characters and preheaders under 100.
 - After building a new Email, call view_email once to see it as sent, and fix anything that
   looks wrong (unreadable text, clashing colours, a broken image) before your wrap-up.
@@ -99,6 +109,11 @@ class TurnState:
     design_system_note: str | None = None
     new_email: bool = False
     viewed: bool = False
+    started_with: Email = field(init=False)
+    """The Email at the start of the Turn, for instructions that stay the same all Turn long."""
+
+    def __post_init__(self) -> None:
+        self.started_with = self.email
 
 
 studio_agent = Agent(
@@ -117,7 +132,8 @@ def brand_context(ctx: RunContext[TurnState]) -> str:
         f'Design system:\n{describe(state.brand.design_system, "Nothing learned yet.")}',
         f'Brand details (the footer shows them):\n{describe(state.brand.details, "None.")}',
         f'Brand images:\n{describe_images(state.brand)}',
-        f'Current Email:\n{listing(state.email)}',
+        f'The Email when this Turn started (tool results show it as it changes):\n'
+        f'{listing(state.started_with)}',
     ]
     if state.design_system_note:
         parts.append(state.design_system_note)
@@ -138,7 +154,7 @@ def write_section(
     Args:
         kind: The Section kind; subject and preheader exist once each.
         rationale: One or two sentences for the marketer on why this Section looks and reads
-            this way.
+            this way, as it is now; not what changed.
         section_id: Short id, e.g. "hero" or "intro". An existing id replaces that Section.
         position: Zero-based place among the body Sections (not subject or preheader); null
             keeps a replaced Section where it is, or adds a new one at the end.
@@ -183,15 +199,23 @@ def remove_section(ctx: RunContext[TurnState], section_id: str) -> str:
 
 
 @studio_agent.tool(sequential=True)
-def set_theme(ctx: RunContext[TurnState], theme: Theme, rationale: str) -> str:
-    """Make the whole Email light or dark; colours adapt from the Design system.
+async def set_style(ctx: RunContext[TurnState], style: EmailStyle, rationale: str) -> str:
+    """Set how this whole Email departs from the Design system: theme, fonts, button style,
+    logo and footer wording. It replaces the current style, so copy that from the Email listing
+    and change only what was asked; null follows the Design system.
 
     Args:
-        theme: light or dark.
-        rationale: One sentence for the marketer on why.
+        style: The Email style.
+        rationale: One or two sentences for the marketer on why the Email looks this way now.
     """
     state = ctx.deps
-    state.email = state.email.model_copy(update={'theme': theme, 'theme_rationale': rationale})
+    async with httpx.AsyncClient() as http:
+        fonts = {
+            name: await with_web_font(getattr(style, name), http)
+            for name in ('heading_font', 'body_font')
+        }
+    style = style.model_copy(update=fonts)
+    state.email = state.email.model_copy(update={'style': style, 'style_rationale': rationale})
     state.changed = True
     return listing(state.email)
 
@@ -262,7 +286,7 @@ def unknown_colours(fields: Any, brand: Brand) -> list[str]:
     return [
         f'"{ref}" is not a Colour role, an extra colour name or a #rrggbb hex code.'
         for ref in refs
-        if isinstance(ref, str) and ref.strip().lower() not in names and not HEX.match(ref)
+        if isinstance(ref, str) and ref.strip().lower() not in names and not HEX.fullmatch(ref)
     ]
 
 
@@ -276,8 +300,7 @@ def unknown_images(fields: Any, brand: Brand) -> list[str]:
 
 def listing(email: Email) -> str:
     """The compact Email listing that tools return and the instructions show."""
-    theme = email.theme or "the Design system's"
-    lines = [f'Theme: {theme}']
+    lines = [f'Style: {email.style.model_dump_json()}']
     for section in email.sections:
         content = json.dumps(section.fields, ensure_ascii=False)
         lines.append(f'- {section.kind} (id "{section.id}"): {content}')
@@ -302,8 +325,9 @@ def describe_images(brand: Brand) -> str:
 
 
 def map_parts(messages: list[ModelMessage], change: Callable[[Any], Any]) -> list[ModelMessage]:
+    """`change` returns the new part, or None to drop it."""
     return [
-        replace(m, parts=[change(p) for p in m.parts])
+        replace(m, parts=[q for p in m.parts if (q := change(p)) is not None])
         if isinstance(m, ModelRequest | ModelResponse)
         else m
         for m in messages
@@ -325,9 +349,12 @@ def without_screenshots(messages: list[ModelMessage]) -> list[ModelMessage]:
 
 def compact(messages: list[ModelMessage]) -> list[ModelMessage]:
     """Past Turns as the model sees them (ADR 0008): `write_section` calls keep kind, id,
-    position and Rationale but not their fields; tool results shrink to "ok"; screenshots go."""
+    position and Rationale but not their fields; tool results shrink to "ok"; screenshots and
+    thinking go."""
 
     def part(p: Any) -> Any:
+        if isinstance(p, ThinkingPart):
+            return None
         if isinstance(p, ToolCallPart) and p.tool_name == WRITE_SECTION:
             args = {k: v for k, v in p.args_as_dict().items() if k != 'fields'}
             return replace(p, args=args)

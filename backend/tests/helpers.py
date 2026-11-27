@@ -12,7 +12,7 @@ from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls
 
 from app.domain.brand import Brand, BrandSource
 from app.domain.design_system import DesignSystem
-from app.domain.email import Section
+from app.domain.email import EmailStyle, Section, design_system_style
 from app.learning.schema import Extraction, RoleColours, VoiceExtraction, WebsiteExtraction
 from app.readers.base import ReadError
 from app.readers.browser import chrome_path
@@ -88,6 +88,8 @@ def full_extraction() -> Extraction:
         },
         company_name='Acme Ltd',
         postal_address='1 Road, Bologna',
+        footer_note='Ricevi questa email da Acme.',
+        unsubscribe_label='Annulla iscrizione',
     )
 
 
@@ -182,3 +184,8 @@ def learned_brand(primary: str = '#c8102e') -> Brand:
             {'colours': {'primary': {'value': colour(primary), **sourced}}}
         ),
     )
+
+
+def style(**overrides: Any) -> EmailStyle:
+    """The Design system style with `overrides`."""
+    return design_system_style().model_copy(update=overrides)

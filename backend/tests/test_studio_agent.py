@@ -10,6 +10,7 @@ from pydantic_ai import (
     ModelRequest,
     ModelResponse,
     TextPart,
+    ThinkingPart,
     ToolCallPart,
     ToolReturnPart,
     UserPromptPart,
@@ -30,10 +31,11 @@ from app.studio.agent import (
     studio_agent,
     without_screenshots,
 )
-from tests.helpers import NOW, Script, colour, section, write
+from tests.helpers import NOW, Script, colour, section, style, write
 
 pytestmark = pytest.mark.anyio
 
+DARK = style(theme='dark')
 IMAGE = BrandImage(id='img-1', url='https://acme.test/a.jpg', label='hero', alt_text='Runner')
 
 
@@ -92,6 +94,7 @@ async def test_a_first_email_is_built_section_by_section() -> None:
             'not offer fields',
         ),
         (write('hero', 'hero', background='banana'), '"banana" is not a Colour role'),
+        (write('hero', 'hero', background='#ff0000\n'), 'is not a Colour role'),
         (write('image', 'pic', image_id='img-404'), '"img-404" is not a Brand image id'),
         (write('text', 'subject'), '"subject" is reserved'),
         (ToolCallPart('remove_section', {'section_id': 'nope'}), 'There is no Section "nope"'),
@@ -131,13 +134,13 @@ async def test_remove_and_theme_change_the_email_and_instructions_show_the_brand
     email = Email(sections=[section('hero', 'hero'), section('text', 'intro')])
     script = Script(
         [ToolCallPart('remove_section', {'section_id': 'intro'})],
-        [ToolCallPart('set_theme', {'theme': 'dark', 'rationale': 'Asked for dark.'})],
+        [ToolCallPart('set_style', {'style': DARK.model_dump(), 'rationale': 'Asked for dark.'})],
         [TextPart('Darker now.')],
     )
     state = TurnState(brand=brand(), email=email, design_system_note='The Design system changed.')
     await run(script, state)
     assert [s.id for s in state.email.sections] == ['hero']
-    assert (state.email.theme, state.email.theme_rationale) == ('dark', 'Asked for dark.')
+    assert (state.email.style, state.email.style_rationale) == (DARK, 'Asked for dark.')
     instructions = script.instructions[0] or ''
     for expected in [
         'colours.primary: {"hex": "#c8102e"',
@@ -146,6 +149,7 @@ async def test_remove_and_theme_change_the_email_and_instructions_show_the_brand
         'The Design system changed.',
     ]:
         assert expected in instructions
+    assert set(script.instructions) == {instructions}
 
 
 BODY = Email(
@@ -180,11 +184,11 @@ def test_past_turns_keep_what_was_done_and_why_but_not_the_content() -> None:
     call = write('hero', 'hero', position=0)
     history: list[ModelMessage] = [
         ModelRequest(parts=[UserPromptPart('A spring sale email')]),
-        ModelResponse(parts=[TextPart('On it.'), call]),
+        ModelResponse(parts=[ThinkingPart('Plan the hero.'), TextPart('On it.'), call]),
         ModelRequest(
             parts=[ToolReturnPart('write_section', 'Theme: light\n- hero ...', call.tool_call_id)]
         ),
-        ModelResponse(parts=[ToolCallPart('set_theme', '{"theme": "dark", "rationale": "x"}')]),
+        ModelResponse(parts=[ToolCallPart('set_style', '{"style": null, "rationale": "x"}')]),
     ]
     compacted = compact(history)
     assert compacted[0] == history[0]

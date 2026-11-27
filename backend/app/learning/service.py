@@ -1,6 +1,5 @@
 """Learning: new Brand sources, lowest precedence first, each read, extracted, merged and saved."""
 
-import asyncio
 import logging
 import time
 from collections.abc import AsyncGenerator
@@ -13,22 +12,20 @@ from pydantic import BaseModel, Field
 from pydantic_ai import capture_run_messages
 from pydantic_ai.exceptions import (
     AgentRunError,
-    ModelAPIError,
-    ModelHTTPError,
     UnexpectedModelBehavior,
     UsageLimitExceeded,
-    UserError,
 )
 
 from app.config import get_settings
 from app.domain.brand import Brand, BrandSource
 from app.domain.cost import Cost, CostEntry
 from app.domain.design_system import SourceKind, sourced_values
-from app.learning.extraction import extract
+from app.learning.extraction import OtherBrandError, extract
 from app.learning.merge import RANK
 from app.readers.base import ReadError
 from app.readers.document import DocumentReading, read_document
 from app.readers.website import WebsiteReading, read_website
+from app.runs import OneAtATime, model_service_failure
 from app.storage.brands import JsonBrandRepository
 from app.storage.costs import CostLog
 
@@ -91,12 +88,11 @@ class LearningBusyError(Exception):
     pass
 
 
-_locks: dict[str, asyncio.Lock] = {}
+_learning = OneAtATime()
 
 
 def is_learning(brand_id: str) -> bool:
-    lock = _locks.get(brand_id)
-    return lock is not None and lock.locked()
+    return _learning.busy(brand_id)
 
 
 async def learn(
@@ -106,7 +102,7 @@ async def learn(
     load(repo, brand_id)
     if is_learning(brand_id):
         raise LearningBusyError(brand_id)
-    async with _locks.setdefault(brand_id, asyncio.Lock()), httpx.AsyncClient() as http:
+    async with _learning.lock(brand_id), httpx.AsyncClient() as http:
         ordered = sorted(sources, key=lambda s: RANK[s.kind])
         total, learned, failed = Cost(), 0, 0
         for index, source in enumerate(ordered, 1):
@@ -143,7 +139,7 @@ async def learn_source(
             learned = await extract(reading, source.kind, brand, now, http)
         except Exception as e:
             error = failure_message(e)
-            if isinstance(e, AgentRunError | ReadError):
+            if isinstance(e, AgentRunError | ReadError | OtherBrandError):
                 log.warning('source failed ref=%s: %r', source.ref, e)
             else:
                 log.exception('source failed ref=%s', source.ref)
@@ -212,18 +208,14 @@ def cost_entry(
 
 def failure_message(error: Exception) -> str:
     match error:
-        case ReadError():
+        case ReadError() | OtherBrandError():
             return str(error)
-        case UserError():
-            return 'The model is not set up (check OPENROUTER_API_KEY); see the server log.'
         case UsageLimitExceeded():
             return 'The model needed more than its token budget for this source.'
         case UnexpectedModelBehavior():
             return 'The model did not return a usable answer, even after a retry.'
-        case ModelHTTPError(status_code=401 | 402 | 403 as code):
-            return f'The model service refused the request ({code}): check the API key and credit.'
-        case ModelAPIError():
-            return f'The model service failed ({type(error).__name__}); try again later.'
+        case _ if message := model_service_failure(error):
+            return message
         case _:
             return 'Something went wrong while learning this source; see the server log.'
 
