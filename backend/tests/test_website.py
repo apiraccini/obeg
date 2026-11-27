@@ -3,9 +3,9 @@ from collections.abc import Callable
 import httpx
 import pytest
 
+from app.browser import Box, RenderedPage
 from app.readers import website
 from app.readers.base import ReadError
-from app.readers.browser import RenderedPage
 
 pytestmark = pytest.mark.anyio
 
@@ -13,6 +13,7 @@ type Handler = Callable[[httpx.Request], httpx.Response]
 
 RAW_HTML = '<html><head><link rel="stylesheet" href="/theme.css"></head><body></body></html>'
 RENDERED_HTML = RAW_HTML.replace('<body></body>', '<body><h1>Built by JS</h1></body>')
+BLOCKED = ReadError('The browser could not load the website (HTTP 403).')
 
 
 def site(request: httpx.Request) -> httpx.Response:
@@ -25,53 +26,56 @@ def site(request: httpx.Request) -> httpx.Response:
 
 async def read(
     url: str,
-    render_result: RenderedPage | Exception,
+    viewed: RenderedPage | Exception,
     monkeypatch: pytest.MonkeyPatch,
     handler: Handler = site,
 ) -> website.WebsiteReading:
-    async def render(url: str) -> RenderedPage:
-        if isinstance(render_result, Exception):
-            raise render_result
-        return render_result
+    async def view_page(
+        url: str, *, scroll_to: int | None = None, selector: str | None = None
+    ) -> RenderedPage:
+        if isinstance(viewed, Exception):
+            raise viewed
+        return viewed
 
-    monkeypatch.setattr(website, 'render_page', render)
+    monkeypatch.setattr(website, 'view_page', view_page)
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
-        return await website.read_website(url, http)
+        return await website.read_website(url, http, selector='#logo')
 
 
-async def test_rendered_html_is_preferred_and_styles_are_read(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    rendered = RenderedPage(screenshot=b'png', html=RENDERED_HTML)
-    reading = await read('shop.test', rendered, monkeypatch)
-    assert reading.url == 'https://shop.test/it/'
-    assert reading.text == '# Built by JS'
+async def test_the_browser_view_is_read_with_its_styles(monkeypatch: pytest.MonkeyPatch) -> None:
+    box = Box(x=0, y=10, width=100, height=40)
+    viewed = RenderedPage(b'png', RENDERED_HTML, url='https://shop.test/it/', box=box, note='No.')
+    reading = await read('shop.test', viewed, monkeypatch)
+    assert (reading.url, reading.text, reading.box) == (
+        'https://shop.test/it/',
+        '# Built by JS',
+        box,
+    )
     assert reading.styles.colour_variables == [('--color-primary', '#c8102e')]
-    assert (reading.screenshots, reading.warnings) == ([b'png'], [])
+    assert (reading.screenshots, reading.warnings) == ([b'png'], ['No.'])
 
 
 async def test_a_browser_failure_falls_back_to_the_fetched_html(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    blocked = ReadError('The browser could not load the website (blocked).')
-    reading = await read('https://shop.test/it/', blocked, monkeypatch)
-    assert (reading.text, reading.screenshots) == ('', [])
-    assert reading.warnings == [f'{blocked} Read the page without a screenshot.']
+    reading = await read('https://shop.test/', BLOCKED, monkeypatch)
+    assert (reading.url, reading.text, reading.screenshots) == ('https://shop.test/it/', '', [])
+    assert reading.warnings == [f'{BLOCKED} Read the page without a screenshot.']
 
 
 @pytest.mark.parametrize(
-    ('render_result', 'handler', 'error'),
+    ('viewed', 'handler', 'error'),
     [
-        (RenderedPage(b'png', RENDERED_HTML), lambda request: httpx.Response(404), ReadError),
+        (BLOCKED, lambda request: httpx.Response(404), ReadError),
         (RuntimeError('bug'), site, RuntimeError),
     ],
-    ids=['fetch fails', 'browser bug'],
+    ids=['both fail', 'browser bug'],
 )
 async def test_other_failures_fail_the_read(
     monkeypatch: pytest.MonkeyPatch,
-    render_result: RenderedPage | Exception,
+    viewed: Exception,
     handler: Handler,
     error: type[Exception],
 ) -> None:
     with pytest.raises(error):
-        await read('https://shop.test/', render_result, monkeypatch, handler)
+        await read('https://shop.test/', viewed, monkeypatch, handler)

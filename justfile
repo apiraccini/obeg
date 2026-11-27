@@ -2,11 +2,10 @@
 default:
     @just --list
 
-# Install dependencies, Chrome headless shell (skipped if present), git hooks and a `.env` to fill in
+# Install dependencies, Playwright's Chromium headless shell, git hooks and a `.env` to fill in
 setup:
     test -f .env || cp .env.example .env
-    cd backend && uv sync
-    scripts/install-chrome.sh
+    cd backend && uv sync && uv run playwright install --only-shell chromium
     cd frontend && bun install
     prek install
 

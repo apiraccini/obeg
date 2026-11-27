@@ -12,10 +12,9 @@ __pycache__/
 node_modules/
 dist/
 
-# runtime data; the Chrome download
+# runtime data
 data/*
 !data/.gitkeep
-backend/.chrome/
 
 # archify working files (candidates, receipts with local paths)
 .archify/

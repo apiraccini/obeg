@@ -1,5 +1,5 @@
-"""The document reader on small real files: LiteParse runs for real, Chrome is replaced except
-in the sandbox test."""
+"""The document reader on small real files: LiteParse runs for real, the browser is replaced
+except in the sandbox test."""
 
 import re
 import shutil
@@ -12,10 +12,10 @@ from typing import Any, cast
 import pytest
 from liteparse import ParseError, ParseResult, ParseTimeoutError
 
+from app.browser import RenderedPage, render_html
 from app.config import Settings, get_settings
 from app.readers import document
 from app.readers.base import ReadError
-from app.readers.browser import RenderedPage, render_page
 from app.readers.document import (
     argb_to_hex,
     clean_markdown,
@@ -25,7 +25,7 @@ from app.readers.document import (
     sandboxed,
     screenshot_dpi,
 )
-from tests.helpers import real_chrome
+from tests.helpers import real_browser
 
 pytestmark = pytest.mark.anyio
 
@@ -60,14 +60,14 @@ async def read_fixture(name: str) -> document.DocumentReading:
 
 @pytest.fixture
 def rendered(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, tuple[int, int]]]:
-    """Chrome replaced: records the email it was given and its window."""
+    """The browser replaced: records the email it was given and its window."""
     calls: list[tuple[str, tuple[int, int]]] = []
 
-    async def render(url: str, window: tuple[int, int]) -> RenderedPage:
-        calls.append((Path(url.removeprefix('file://')).read_text(), window))
+    async def render(html: str, window: tuple[int, int]) -> RenderedPage:
+        calls.append((html, window))
         return RenderedPage(screenshot=b'png', html='')
 
-    monkeypatch.setattr(document, 'render_page', render)
+    monkeypatch.setattr(document, 'render_html', render)
     return calls
 
 
@@ -139,10 +139,10 @@ async def test_email_text_styles_and_sandboxed_screenshot(
 async def test_an_email_that_cannot_render_is_read_without_screenshot(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    async def render(url: str, window: tuple[int, int]) -> RenderedPage:
+    async def render(html: str, window: tuple[int, int]) -> RenderedPage:
         raise ReadError('The website did not load within 30 s.')
 
-    monkeypatch.setattr(document, 'render_page', render)
+    monkeypatch.setattr(document, 'render_html', render)
     reading = await read_fixture('email.html')
     assert reading.screenshots == []
     assert reading.warnings == [
@@ -275,8 +275,8 @@ def test_the_sandbox_removes_active_content(html: str) -> None:
     assert not re.search(r'<(script|iframe|base|object|embed)|\son\w+=', out)
 
 
-@real_chrome
-async def test_the_sandbox_blocks_scripts_and_redirects(tmp_path: Path) -> None:
+@real_browser
+async def test_the_sandbox_blocks_scripts_and_redirects() -> None:
     html = (
         '<html><head><meta http-equiv="refresh" content="0; url=https://example.com/">'
         '<title>email</title></head><body><p id="p">static</p>'
@@ -284,8 +284,6 @@ async def test_the_sandbox_blocks_scripts_and_redirects(tmp_path: Path) -> None:
         '</body></html>'
     )
     assert 'refresh' not in sandboxed(html)
-    page = tmp_path / 'email.html'
-    page.write_text(sandboxed(html))
-    rendered = await render_page(page.as_uri(), window=(400, 300))
+    rendered = await render_html(sandboxed(html), window=(400, 300))
     assert '<p id="p">static</p>' in rendered.html
     assert 'ran-js' not in rendered.html

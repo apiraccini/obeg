@@ -14,6 +14,7 @@ All were measured on `python:3.14-slim` in November 2026.
 
 ## Consequences
 
+- The Docker image measures 2.54 GB (LibreOffice, Playwright's Chromium headless shell with its system libraries).
 - HTML is not a LiteParse format, so the website reader is ours.
 - Page screenshots are viewport-sized (1280×2000), not full-page, and may include cookie banners.
 - Sites behind bot protection (Nespresso, Gucci) refuse the headless browser; the website is then read from its raw HTML, without a screenshot, and the user is warned.

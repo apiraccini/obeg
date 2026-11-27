@@ -8,9 +8,9 @@ from pathlib import Path
 from bs4 import BeautifulSoup, Doctype, UnicodeDammit
 from liteparse import LiteParse, ParseError, ParseResult, ParseTimeoutError
 
+from app.browser import render_html
 from app.config import get_settings
 from app.readers.base import ReadError
-from app.readers.browser import render_page
 from app.readers.page import ParsedPage, parse_page
 from app.readers.styles import MAX_COLOURS, MAX_FONTS, StyleHints, extract_style_hints
 
@@ -43,6 +43,12 @@ class DocumentReading:
     page: ParsedPage | None = None
     """HTML emails only."""
     warnings: list[str] = field(default_factory=list)
+    page_texts: list[str] = field(default_factory=list)
+    """Text per page, matching `screenshots` when the document has them."""
+
+    @property
+    def page_count(self) -> int:
+        return max(len(self.page_texts), len(self.screenshots), 1)
 
 
 def check_upload(name: str, data: bytes) -> None:
@@ -102,12 +108,15 @@ def read_with_liteparse(name: str, suffix: str, data: bytes) -> DocumentReading:
     text = clean_markdown(result.text)
     if len(text) > MAX_TEXT_CHARS:
         warnings.append(f'Only the first {MAX_TEXT_CHARS:,} characters of text were read.')
+    pages = sorted(result.pages, key=lambda page: page.page_num)
+    shots = sorted(result.screenshots or [], key=lambda shot: shot.page_num)
     return DocumentReading(
         name=name,
         text=text[:MAX_TEXT_CHARS],
-        screenshots=[shot.image_bytes for shot in result.screenshots or []],
+        screenshots=[shot.image_bytes for shot in shots],
         styles=text_style_hints(result, with_fonts=suffix not in OFFICE_SUFFIXES),
         warnings=warnings,
+        page_texts=[clean_markdown(page.markdown or page.text) for page in pages],
     )
 
 
@@ -190,18 +199,17 @@ async def read_email(name: str, data: bytes) -> DocumentReading:
         raise ReadError(f'"{name}" has no readable text; is it an HTML email?')
     warnings: list[str] = []
     screenshots: list[bytes] = []
-    with tempfile.TemporaryDirectory(prefix='obeg-email-') as tmp:
-        path = Path(tmp) / 'email.html'
-        path.write_text(safe_html, encoding='utf-8')
-        try:
-            window = get_settings().email_source_window
-            screenshots.append((await render_page(path.as_uri(), window)).screenshot)
-        except ReadError:
-            warnings.append(f'"{name}" could not be rendered; it was read without a screenshot.')
+    try:
+        rendered = await render_html(safe_html, get_settings().email_source_window)
+        screenshots.append(rendered.screenshot)
+    except ReadError:
+        warnings.append(f'"{name}" could not be rendered; it was read without a screenshot.')
 
+    text = '\n'.join(part for part in (page.text, page.footer_text) if part)
     return DocumentReading(
         name=name,
-        text='\n'.join(part for part in (page.text, page.footer_text) if part),
+        text=text,
+        page_texts=[text],
         screenshots=screenshots,
         styles=extract_style_hints(page.inline_css, page.stylesheet_urls, page.theme_color),
         page=page,

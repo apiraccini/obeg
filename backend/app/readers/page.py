@@ -12,6 +12,7 @@ MAX_IMAGE_CANDIDATES = 30
 MAX_IMAGE_WIDTH = 1200  # px
 MIN_IMAGE_SIZE = 32  # px; icons and tracking pixels are smaller
 MAX_URL_CHARS = 2000
+MAX_LINKS = 40
 
 DROP_TAGS = ['script', 'style', 'noscript', 'template', 'svg', 'iframe', 'head', 'dialog']
 BLOCK_TAGS = [
@@ -68,6 +69,8 @@ class ParsedPage:
     """Visible text outside the footer; headings start with `# `, buttons look like `[Shop now]`."""
     footer_text: str
     """Kept apart so it survives truncation."""
+    links: list[tuple[str, str]] = field(default_factory=list)
+    """Same-site menu and footer links, as (text, URL)."""
 
 
 def parse_page(html: str, base_url: str) -> ParsedPage:
@@ -80,6 +83,7 @@ def parse_page(html: str, base_url: str) -> ParsedPage:
     html_tag = soup.find('html')
     language = str(html_tag.get('lang') or '').strip() if isinstance(html_tag, Tag) else ''
     social_links = find_social_links(soup, base_url, organization.same_as)
+    links = find_site_links(soup, base_url)
     images = find_images(soup, base_url, organization.logo_url)
     inline_css = [tag.get_text() for tag in soup.find_all('style')]
     inline_css += [str(tag['style']) for tag in soup.find_all(style=True)]
@@ -109,6 +113,7 @@ def parse_page(html: str, base_url: str) -> ParsedPage:
         theme_color=theme_color,
         text=visible_text(soup)[:MAX_TEXT_CHARS],
         footer_text='\n'.join(visible_text(footer) for footer in footers)[:MAX_FOOTER_CHARS],
+        links=links,
     )
 
 
@@ -236,6 +241,28 @@ def find_social_links(soup: BeautifulSoup, base_url: str, same_as: list[str]) ->
         if link not in links:
             links.append(link)
     return links
+
+
+def site_host(url: str) -> str:
+    return urlsplit(url).netloc.lower().removeprefix('www.')
+
+
+def find_site_links(soup: BeautifulSoup, base_url: str) -> list[tuple[str, str]]:
+    """Links in the header, menus and footer to other pages of this site."""
+    host = site_host(base_url)
+    links: dict[str, str] = {}
+    for a in soup.select('header a[href], nav a[href], footer a[href]'):
+        url = absolute(base_url, str(a['href']))
+        text = re.sub(r'\s+', ' ', a.get_text(' ', strip=True))
+        if url is None or not text or site_host(url) != host:
+            continue
+        parts = urlsplit(url)
+        if parts.scheme not in ('http', 'https'):
+            continue
+        url = urlunsplit(parts._replace(fragment=''))
+        if url.rstrip('/') != base_url.split('#')[0].rstrip('/'):
+            links.setdefault(url, text[:60])
+    return [(text, url) for url, text in list(links.items())[:MAX_LINKS]]
 
 
 def find_images(soup: BeautifulSoup, base_url: str, logo_url: str | None) -> list[ImageCandidate]:

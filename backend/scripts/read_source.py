@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 
 import httpx
 
+from app import browser
 from app.config import get_settings
 from app.readers.base import ReadError
 from app.readers.document import DocumentReading, read_document
@@ -108,8 +109,9 @@ async def read_one(source: str) -> str:
 
 
 async def main(sources: list[str]) -> None:
-    for line in await asyncio.gather(*(read_one(source) for source in sources)):
-        print(line)
+    async with browser.shared:
+        for line in await asyncio.gather(*(read_one(source) for source in sources)):
+            print(line)
 
 
 if __name__ == '__main__':
