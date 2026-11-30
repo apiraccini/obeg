@@ -17,8 +17,8 @@ class Settings(BaseSettings):
     data_dir: Path = REPO_DIR / 'data'
     frontend_dir: Path = REPO_DIR / 'frontend' / 'dist'
 
-    learning_model: str = 'openrouter:openai/gpt-6-luna'
-    studio_model: str = 'openrouter:openai/gpt-6-luna'
+    learning_model: str = 'openrouter:anthropic/claude-haiku-5.5'
+    studio_model: str = 'openrouter:anthropic/claude-haiku-5.5'
 
     browser_timeout_seconds: float = 30
     website_window: tuple[int, int] = (1280, 2000)

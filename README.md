@@ -35,7 +35,7 @@ A marketer sets a Brand up once and then asks for emails in plain words. The age
 
 ### Learn
 
-Setup learns a Brand from a website URL and, optionally, documents such as a PDF guideline, images or a past email as HTML. The Design system fills in live while the agent works, and every value shows where it came from.
+Setup learns a Brand from a website URL and, optionally, documents such as a PDF guideline, images or a past email as HTML. The agent's steps show live, the Design system appears as it is written, and every value shows where it came from.
 
 - Sources can disagree: a document marked as "Brand guideline" wins over the website, which wins over other documents.
 - Any field can be corrected manually, or by asking the agent in the Setup chat. A Correction is never overwritten by a later Learn.
@@ -72,14 +72,14 @@ Cut on purpose: product grids in the Email and sending a test email to a real in
 The data model is plain Pydantic models stored as JSON files in `data/`. The backend is one FastAPI service that runs both agents and serves the built frontend, all in one Docker container.
 
 - Design system: theme, colours by role (plus extra named colours), heading and body font with an email-safe fallback, button style, logo, imagery note and a voice profile (tone, do's and don'ts, formality, example phrases, language). Every value carries its source (website, guideline, correction), the page it came from and a timestamp. A Brand has exactly one.
-- Email: a list of Sections (subject, preheader, hero, text, button, offer, image). The model never writes HTML: a renderer turns Sections into table-based HTML with inline CSS, the one layout that email clients such as Outlook and Gmail render reliably. The result is sendable by construction and brand rules do not depend on the model.
+- Email: a list of Sections (subject, preheader, hero, text, button, offer, image). The model never writes HTML: a renderer turns Sections into table-based HTML with inline CSS, the one layout that email clients such as Outlook and Gmail render reliably. The result is sendable HTML (not tested in real mail clients) and most brand rules do not depend on the model.
 - Session: one Studio chat about one Email, with its Turns and Revisions. A Revision is the Email after a Turn that changed it.
 - Brand folder: `data/brands/<id>/` keeps the Design system, the Setup chat, Memory and images. Sessions and users have their own files.
 - Updates reach the UI as Server-Sent Events: one POST per user message answers with a stream of typed events.
 - Main decisions, each with its [ADR](docs/adr):
   - One Python service and a React app in one container: one command, one URL, no CORS.
-  - Email as typed Sections rendered by code: sendable and on-brand by construction, and a follow-up edits Sections instead of rewriting.
-  - Preview rendered on the server: what streams in is exactly what gets sent.
+  - Email as typed Sections rendered by code: sendable HTML with brand rules applied by code, and a follow-up edits Sections instead of rewriting.
+  - Preview rendered on the server: what streams in comes from the same renderer as the HTML that gets sent.
   - A Learning agent instead of a fixed pipeline: it reads only what it needs and also serves corrections in chat.
   - Source precedence (correction, guideline, website, other documents): the Brand's own written rules outrank a homepage.
   - Compacted history and a stable prompt prefix: cost per Turn stays flat and the cache stays warm.
@@ -88,10 +88,10 @@ The data model is plain Pydantic models stored as JSON files in `data/`. The bac
 ## Agent
 Both agents are Pydantic AI agents with typed tools, reached through OpenRouter with one API key. Each has one instruction text and one model setting, so a step can change model without touching code.
 
-- Model: `openai/gpt-6-luna` ($0.10 / $0.50 per million input / output tokens) for both, set separately by `OBEG_LEARNING_MODEL` and `OBEG_STUDIO_MODEL`, so a step can change model without touching code.
+- Model: `anthropic/claude-haiku-5.5` ($0.10 / $0.50 per million input / output tokens) for both, set separately by `OBEG_LEARNING_MODEL` and `OBEG_STUDIO_MODEL`, so a step can change model without touching code.
   - Learning: the work is tool calling over page text and screenshots, where a cheap, fast model is enough, and a Design system costs well under a cent.
-  - Studio: the model fills typed Sections and the renderer owns layout and brand rules, so copy is the only free part, and a Turn costs a fraction of a cent.
-  - No other model was compared: a proper choice needs the evaluation suite first, and has to weigh constraints such as provider and zero data retention (ZDR).
+  - Studio: the model fills typed Sections and the renderer owns layout and brand rules, so copy is the only free part, and a Turn costs a fraction of a cent. It streams tool arguments in small chunks, so Sections build up in the preview; `gpt-6-luna`, the first choice at the same price, returns them whole through OpenRouter, so a response's Sections landed at once.
+  - Quality was not compared across models, only price and streaming: a proper choice needs the evaluation suite first, and has to weigh constraints such as provider and zero data retention (ZDR).
 - Prompts: both are written as short imperative sections, in [`prompts.yaml`](backend/app/runs/prompts.yaml).
   - Learning: read what is new first and stop once the Design system is complete enough; report only what a source shows; prefer exact hex codes; cite the page or document page for every value; respect source precedence; refuse a source about another brand; treat chat messages as Corrections.
   - Studio: build the Email as Sections, never HTML; say a line, call the tools, then wrap up; write the Rationale for each Section; never invent facts, use placeholders instead; do off-brand requests but say so; keep the Brand's Memory short and lasting; check the finished Email once with `view_email`.
@@ -116,7 +116,7 @@ The Learning agent runs once per Learn or Setup chat message. It browses the web
 - Every write goes through checks: valid hex, enough contrast, no overwrite of a higher-ranked value, and the cited source must have been read in this Turn. A failed check is sent back to the model to retry.
 - Steps and the Design system stream to the Setup screen while the agent works.
 - Limits per run: 4 pages beyond the homepage, 25 model requests and 60k output tokens.
-- Cost, measured on the demo Brands (Liquid Death, Allbirds, Gamer Advantage): one Design system takes about $0.004 to $0.01 and 40 to 75 seconds, the upper end with a guideline PDF.
+- Cost, measured on the demo Brands (Liquid Death, Allbirds, Gamer Advantage): one Design system takes about $0.004 to $0.01 and 30 to 75 seconds, the upper end with a guideline PDF.
 - A failed or stopped run restores the Design system as it was.
 
 ### Studio
@@ -134,7 +134,7 @@ The Studio agent runs once per user message. It edits the Email through tools, a
 - Context: the Design system and Memory, the earlier chat with its tool calls shortened, then the current Revision. This keeps the prompt cache warm and the cost flat.
 - After a new Email the agent calls `view_email` and fixes what looks wrong.
 - Limits per message: 15 model requests and 100k output tokens.
-- Cost, on the same Brands: a new Email takes about $0.002 and 10 to 15 seconds, with the first Section after 4 to 7; a follow-up $0.0006 to $0.001 and 6 to 10 seconds.
+- Cost: a new Email takes about $0.003 and 10 to 15 seconds, with the first Section after 4 to 7; a follow-up about $0.002 and 6 to 10 seconds.
 - A failed message keeps its error, and the Email goes back to the previous Revision.
 
 ## Evaluation plan
@@ -144,7 +144,7 @@ The full plan is in [docs/evaluation.md](docs/evaluation.md). Evals call real mo
   - Learning: the Design system matches the sources, and a field the source does not support stays empty.
   - Studio: the Email is faithful to the Design system and to the request.
   - Code checks what it can: structure, colours, fonts, language, provenance. A model judge scores what code cannot: voice fidelity (Learning), prompt fit, brand voice, copy quality and Rationale truth (Studio).
-- Test set: at least 10 sources for Learning, in four tiers by richness of the source, and 24 Studio cases (4 Design system tiers by 6 prompt tiers). The core subset (4 sources, 10 cases) runs on every change and holds the hard cases: a thin website, Lavazza in Italian, a dark theme requested on Liquid Death, and a prompt that conflicts with the Brand.
+- Test set: at least 10 sources for Learning, in four tiers by richness of the source, and 24 Studio cases (4 Design system tiers by 6 prompt tiers). The core subset (4 sources, 10 cases) runs on every change and holds the hard cases: a thin website, Lavazza in Italian, a dark theme requested on a light Brand, and a prompt that conflicts with the Brand.
 - Gold signal: a hand-labelled Design system per source. Studio has no gold Email: the Design system and the prompt are the specification, and follow-ups are compared with the previous Revision.
 - Trust: each case runs 3 times and reports its spread. The judge is a top-tier model from another provider, calibrated on about 30 human-labelled outputs (at least 80% agreement, otherwise its questions are rewritten). Failing transcripts are read.
 - Cost: about $6 for a full run and about $2.5 for the core subset, over 90% of it the judge.

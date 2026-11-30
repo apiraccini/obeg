@@ -4,7 +4,7 @@ Design of the evaluation of the two agents; the README has a short summary. Eval
 
 ## Approach
 - Two suites, one per agent, so each fails for one reason only. A core subset runs on every prompt or agent change; the full set runs before a model swap.
-- Core hard cases: a thin website, a non-English Brand (Lavazza, Italian), a dark theme on request (Liquid Death) and a prompt against the Brand.
+- Core hard cases: a thin website, a non-English Brand (Lavazza, Italian), a dark theme on request on a light Brand and a prompt against the Brand.
 - Each case runs 3 times and reports mean, minimum and spread, never one score. Deterministic checks fail a trial; reliability-critical ones (hallucination, refusal of another brand's source) need all trials to pass.
 - Judge: a top-tier model from another provider than the agent's, pinned to a version, one call per metric, seeing the gold Design system, the request and the output (for Studio the Email text and a screenshot).
 - Human: a spot-read of 5 core Emails per release, besides gold labelling and calibration.

@@ -11,5 +11,5 @@ The email agent has three Email-editing tools, `write_section` (add, replace or 
 ## Consequences
 
 - The current Revision is also written after the user's message at the start of every turn (ADR 0008), so it never has to reconstruct the Email from earlier tool calls; a Revision is saved only when its turn completes.
-- The chosen model must stream tool-call arguments in small chunks through OpenRouter; a throwaway spike confirmed this for `openai/gpt-6-luna` (chunks of about 4 characters) before the Studio was built.
+- The chosen model must stream tool-call arguments in small chunks through OpenRouter; a throwaway spike confirmed this for `openai/gpt-6-luna` (chunks of about 4 characters) before the Studio was built, but on 2026-11-30 that model returned each tool call whole through OpenRouter, so the Studio uses `anthropic/claude-haiku-5.5`, at the same price, which streams small chunks.
 - Argument order is requested through the schema and tool description but not guaranteed, even in strict mode, so the Studio reads partial arguments by field name, never by position.
