@@ -3,12 +3,6 @@ from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from app.storage.brand_files import BrandFiles
-from app.storage.brands import JsonBrandRepository
-from app.storage.costs import CostLog
-from app.storage.sessions import JsonSessionRepository
-from app.storage.users import JsonUserRepository
-
 BACKEND_DIR = Path(__file__).parents[1]
 REPO_DIR = BACKEND_DIR.parent
 
@@ -63,28 +57,3 @@ class Settings(BaseSettings):
 @cache
 def get_settings() -> Settings:
     return Settings()
-
-
-@cache
-def get_brands() -> JsonBrandRepository:
-    return JsonBrandRepository(get_settings().data_dir / 'brands')
-
-
-@cache
-def get_brand_files() -> BrandFiles:
-    return BrandFiles(get_brands())
-
-
-@cache
-def get_cost_log() -> CostLog:
-    return CostLog(get_settings().data_dir / 'costs.jsonl')
-
-
-@cache
-def get_sessions() -> JsonSessionRepository:
-    return JsonSessionRepository(get_settings().data_dir / 'sessions')
-
-
-@cache
-def get_users() -> JsonUserRepository:
-    return JsonUserRepository(get_settings().data_dir / 'users')

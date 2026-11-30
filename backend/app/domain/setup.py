@@ -1,10 +1,10 @@
 from datetime import datetime
-from typing import Literal
 
 from pydantic import BaseModel
 from pydantic_ai import ModelMessage
 
 from app.domain.cost import Cost
+from app.domain.turn import TurnStatus
 
 
 class SetupTurn(BaseModel):
@@ -19,7 +19,7 @@ class SetupTurn(BaseModel):
     steps: list[str] = []
     """What the agent did, one line per tool call, as the chat shows it."""
     reply: str = ''
-    status: Literal['completed', 'stopped', 'failed']
+    status: TurnStatus
     error: str | None = None
     changed: list[str] = []
     """Paths of the Design system and Brand details values this Turn set."""

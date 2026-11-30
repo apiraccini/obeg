@@ -1,4 +1,5 @@
 from datetime import timedelta
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -8,7 +9,6 @@ from app.domain.brand import Brand, BrandDetails, BrandImage
 from app.domain.colour import contrast
 from app.domain.design_system import ButtonStyle, DesignSystem, Font
 from app.domain.email import Email
-from app.rendering import look
 from app.rendering.look import NEAR_BLACK, NEAR_WHITE, fingerprint, look_for
 from app.rendering.render import render_email, render_section, social_name
 from app.storage.brand_files import BrandFiles
@@ -300,7 +300,9 @@ def test_crops_are_served_in_the_preview_and_inlined_when_sent(
     files = BrandFiles(JsonBrandRepository(tmp_path))
     if stored:
         files.save_image('acme', 'img-0000c0de', b'png')
-    monkeypatch.setattr(look, 'get_brand_files', lambda: files)
     crop = BrandImage(id='img-0000c0de', origin='crop', label='logo', alt_text='Acme')
-    found = look_for(learned_brand().model_copy(update={'images': [crop]}), inline_crops=inline)
+    found = look_for(
+        learned_brand().model_copy(update={'images': [crop]}),
+        inline_crops=partial(files.image, 'acme') if inline else None,
+    )
     assert (found.images['img-0000c0de'].url if src else found.images) == (src or {})

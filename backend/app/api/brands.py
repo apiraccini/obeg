@@ -9,24 +9,32 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Response, UploadFil
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, StringConstraints
 
-from app.api.deps import BrandFilesDep, BrandsDep, CostLogDep, CurrentUserDep
+from app.api.deps import (
+    BRAND_BUSY,
+    BrandDep,
+    BrandFilesDep,
+    BrandsDep,
+    CostLogDep,
+    CurrentUserDep,
+    IdleBrandDep,
+)
 from app.config import get_settings
 from app.domain.brand import Brand
 from app.learning.events import SetupTurnView
 from app.learning.service import (
-    LearningBusyError,
     NewSource,
-    is_learning,
     stop_learning,
     take_setup_turn,
 )
 from app.readers.base import ReadError
 from app.readers.document import check_upload
 from app.readers.fetch import normalise_url
-
-BUSY = 'This Brand is already learning.'
+from app.runs.registry import RunBusyError
 
 log = logging.getLogger('obeg.api')
+
+FORM_OVERHEAD_BYTES = 1_000_000
+"""Room in an upload request for the form fields around the files."""
 
 router = APIRouter(prefix='/api/brands', tags=['brands'])
 
@@ -56,26 +64,19 @@ def create_brand(new: NewBrand, repo: BrandsDep) -> Brand:
     return brand
 
 
-def get_brand(brand_id: str, repo: BrandsDep) -> Brand:
-    brand = repo.get(brand_id)
-    if brand is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, f'No Brand "{brand_id}".')
-    return brand
-
-
 @router.get('/{brand_id}')
-def read_brand(brand: Annotated[Brand, Depends(get_brand)]) -> Brand:
+def read_brand(brand: BrandDep) -> Brand:
     return brand
 
 
-class NewTurn(BaseModel):
+class NewSetupTurn(BaseModel):
     sources: list[NewSource]
     message: str
     user_id: str
 
 
 async def new_turn(
-    brand: Annotated[Brand, Depends(get_brand)],
+    brand: IdleBrandDep,
     user: CurrentUserDep,
     url: Annotated[str | None, Form()] = None,
     files: Annotated[list[UploadFile] | None, Form()] = None,
@@ -83,11 +84,9 @@ async def new_turn(
         list[str] | None, Form(description='Names of the uploaded files that are Brand guidelines.')
     ] = None,
     message: Annotated[str, Form(description='A message in the Setup chat.')] = '',
-) -> NewTurn:
+) -> NewSetupTurn:
     """Validated and read before the stream starts, so these errors stay HTTP errors."""
     unprocessable = status.HTTP_422_UNPROCESSABLE_CONTENT
-    if is_learning(brand.id):
-        raise HTTPException(status.HTTP_409_CONFLICT, BUSY)
     files = files or []
     settings = get_settings()
     if len(files) > settings.max_files:
@@ -116,17 +115,17 @@ async def new_turn(
         raise HTTPException(
             unprocessable, 'Give a website URL, upload a document or write a message.'
         )
-    return NewTurn(sources=sources, message=message, user_id=user.id)
+    return NewSetupTurn(sources=sources, message=message, user_id=user.id)
 
 
 @router.post(
     '/{brand_id}/learn',
     response_class=EventSourceResponse,
-    max_body_size=get_settings().max_files * get_settings().max_file_bytes + 1_000_000,
+    max_body_size=get_settings().max_files * get_settings().max_file_bytes + FORM_OVERHEAD_BYTES,
 )
 async def learn_brand(
     brand_id: str,
-    new: Annotated[NewTurn, Depends(new_turn)],
+    new: Annotated[NewSetupTurn, Depends(new_turn)],
     repo: BrandsDep,
     files: BrandFilesDep,
     costs: CostLogDep,
@@ -137,8 +136,8 @@ async def learn_brand(
             brand_id, new.sources, new.message, new.user_id, repo, files, costs
         ):
             yield ServerSentEvent(data=event, event=event.type)
-    except LearningBusyError:
-        yield ServerSentEvent(data={'message': BUSY}, event='error')
+    except RunBusyError:
+        yield ServerSentEvent(data={'message': BRAND_BUSY}, event='error')
     except Exception:
         log.exception('learning stream failed brand=%s', brand_id)
         yield ServerSentEvent(
@@ -147,15 +146,13 @@ async def learn_brand(
 
 
 @router.post('/{brand_id}/learn/stop', status_code=status.HTTP_204_NO_CONTENT)
-def stop_learning_turn(brand: Annotated[Brand, Depends(get_brand)]) -> None:
+def stop_learning_turn(brand: BrandDep) -> None:
     if not stop_learning(brand.id):
         raise HTTPException(status.HTTP_409_CONFLICT, 'This Brand is not learning.')
 
 
 @router.get('/{brand_id}/setup')
-def read_setup_chat(
-    brand: Annotated[Brand, Depends(get_brand)], files: BrandFilesDep
-) -> list[SetupTurnView]:
+def read_setup_chat(brand: BrandDep, files: BrandFilesDep) -> list[SetupTurnView]:
     return [SetupTurnView.of(turn) for turn in files.setup_chat(brand.id).turns]
 
 

@@ -4,13 +4,16 @@ import base64
 import hashlib
 import json
 import re
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 
-from app.config import get_brand_files
 from app.domain.brand import Brand, BrandImage
 from app.domain.colour import HEX, contrast, most_readable
 from app.domain.design_system import ColourRole, Font
 from app.domain.email import EmailStyle, Theme, design_system_style
+
+type CropLoader = Callable[[str], bytes | None]
+"""The bytes of a stored crop of the Brand, by image id."""
 
 NEAR_BLACK = '#111111'
 NEAR_WHITE = '#f7f7f7'
@@ -89,7 +92,9 @@ class Look:
         return self.text_on(background)
 
 
-def look_for(brand: Brand, style: EmailStyle | None = None, *, inline_crops: bool = False) -> Look:
+def look_for(
+    brand: Brand, style: EmailStyle | None = None, *, inline_crops: CropLoader | None = None
+) -> Look:
     """The Email `style` overrides the Design system. A theme other than the palette's swaps
     background and text; primary, accent and button colours stay. Text falls back to near-black
     or near-white when it would be hard to read, and a button that would vanish into the
@@ -129,7 +134,7 @@ def look_for(brand: Brand, style: EmailStyle | None = None, *, inline_crops: boo
     images = {
         image.id: LookImage(url=src, alt_text=image.alt_text)
         for image in brand.images
-        if (src := image_src(brand.id, image, inline=inline_crops))
+        if (src := image_src(brand.id, image, inline_crops))
     }
     button = style.button or (ds.button_style.value if ds.button_style else None)
     heading_font = style.heading_font or (ds.heading_font.value if ds.heading_font else None)
@@ -165,14 +170,14 @@ def look_for(brand: Brand, style: EmailStyle | None = None, *, inline_crops: boo
     )
 
 
-def image_src(brand_id: str, image: BrandImage, *, inline: bool) -> str | None:
-    """A crop is served by the app for previews and inlined in the HTML that is sent; None
+def image_src(brand_id: str, image: BrandImage, inline: CropLoader | None) -> str | None:
+    """A crop is served by the app, or inlined from `inline` in the HTML that is sent; None
     when its file is gone."""
     if image.url is not None:
         return str(image.url)
-    if not inline:
+    if inline is None:
         return f'/api/brands/{brand_id}/images/{image.id}.png'
-    png = get_brand_files().image(brand_id, image.id)
+    png = inline(image.id)
     return f'data:image/png;base64,{base64.b64encode(png).decode()}' if png else None
 
 

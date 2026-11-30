@@ -1,12 +1,11 @@
 from datetime import UTC, datetime
-from typing import Annotated, Any
+from typing import Any
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
 
-from app.api.brands import BUSY, get_brand
-from app.api.deps import BrandsDep
+from app.api.deps import BRAND_BUSY, BrandsDep, IdleBrandDep
 from app.domain.brand import Brand
 from app.learning.checks import contrast_problems
 from app.learning.corrections import FONT_PATHS, CorrectionError, corrected
@@ -30,11 +29,7 @@ class Corrected(BaseModel):
 
 
 @router.patch('/{brand_id}/design-system')
-async def correct(
-    new: Corrections, brand: Annotated[Brand, Depends(get_brand)], repo: BrandsDep
-) -> Corrected:
-    if is_learning(brand.id):
-        raise HTTPException(status.HTTP_409_CONFLICT, BUSY)
+async def correct(new: Corrections, brand: IdleBrandDep, repo: BrandsDep) -> Corrected:
     now = datetime.now(UTC)
     families = {
         family
@@ -44,8 +39,8 @@ async def correct(
     }
     async with httpx.AsyncClient() as http:
         web_fonts = {family: await google_font_url(family, http) for family in families}
-    if is_learning(brand.id):
-        raise HTTPException(status.HTTP_409_CONFLICT, BUSY)
+    if is_learning(brand.id):  # a Turn may have started during the font lookups
+        raise HTTPException(status.HTTP_409_CONFLICT, BRAND_BUSY)
     try:
         saved = repo.update(brand.id, lambda stored: corrected(stored, new.changes, now, web_fonts))
     except CorrectionError as e:

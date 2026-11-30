@@ -17,11 +17,11 @@ from app.learning.agent import (
     Source,
     read_document,
     reject_source,
-    step_label,
     update_design_system,
     view_page,
 )
 from app.learning.changes import DesignSystemChanges
+from app.learning.events import step_label
 from app.storage.brand_files import BrandFiles
 from app.storage.brands import JsonBrandRepository
 from tests.helpers import ABOUT, HOME, LOGO, NOW, colour, fake_learning_io, new_brand, written

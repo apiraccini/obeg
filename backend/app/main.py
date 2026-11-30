@@ -12,9 +12,10 @@ from app.api.costs import router as costs_router
 from app.api.memory import router as memory_router
 from app.api.sessions import router as sessions_router
 from app.api.users import router as users_router
-from app.config import get_brands, get_cost_log, get_sessions, get_settings, get_users
+from app.config import get_settings
 from app.learning.agent import learning_agent
 from app.readers.document import UPLOAD_SUFFIXES
+from app.storage.stores import get_brands, get_cost_log, get_sessions, get_users
 from app.studio.agent import studio_agent
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s %(name)s %(levelname)s %(message)s')

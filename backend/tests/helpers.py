@@ -16,6 +16,7 @@ from app.domain.email import EmailStyle, Section, design_system_style
 from app.domain.memory import edited
 from app.learning import agent as learning_agent
 from app.learning import service as learning_service
+from app.learning import writes as learning_writes
 from app.learning.changes import Write, apply_writes
 from app.readers import document
 from app.readers.base import ReadError
@@ -192,8 +193,8 @@ def fake_learning_io(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(learning_agent, 'read_website', read_website)
     monkeypatch.setattr(document, 'read_document', read_document)
     monkeypatch.setattr(learning_service, 'read_document', read_document)
-    monkeypatch.setattr(learning_agent, 'loads_as_image', loads)
-    monkeypatch.setattr(learning_agent, 'crop', crop)
+    monkeypatch.setattr(learning_writes, 'loads_as_image', loads)
+    monkeypatch.setattr(learning_writes, 'crop', crop)
 
 
 class FakeMemory:

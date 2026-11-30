@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.config import get_settings
 from app.domain.memory import capped, edited
 from app.storage.brands import JsonBrandRepository
 from app.storage.files import lock_for, write_atomic
@@ -48,3 +49,7 @@ class BrandMemory:
 
     def edit(self, old: str, new: str) -> str:
         return self.repo.edit(self.brand_id, old, new)
+
+
+def memories_of(brands: JsonBrandRepository) -> MemoryRepository:
+    return MemoryRepository(brands, get_settings().memory_max_chars)

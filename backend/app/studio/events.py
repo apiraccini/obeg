@@ -9,6 +9,7 @@ from app.domain.cost import Cost
 from app.domain.email import SectionKind
 from app.domain.memory import MemoryEdit
 from app.domain.session import SectionComment, Turn
+from app.domain.turn import TurnStatus
 
 
 class TextDelta(BaseModel):
@@ -67,7 +68,7 @@ class TurnView(BaseModel):
     message: str
     comments: list[SectionComment]
     reply: str
-    status: Literal['completed', 'stopped', 'failed']
+    status: TurnStatus
     error: str | None
     revision: int | None
     memory_edits: list[MemoryEdit]

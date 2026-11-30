@@ -11,6 +11,7 @@ dependencies = [
     "playwright>=1.65.2",
     "pydantic-ai-slim[openrouter]>=2.74.0",
     "pydantic-settings>=2.16.3",
+    "pyyaml>=6.0.4",
 ]
 
 [dependency-groups]

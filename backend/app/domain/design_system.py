@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, get_args
 
 from pydantic import BaseModel, Field, StringConstraints
 from pydantic.json_schema import SkipJsonSchema
@@ -10,6 +10,8 @@ type SourceTag = SourceKind | Literal['correction']
 type ColourRole = Literal[
     'background', 'text', 'primary', 'accent', 'button_background', 'button_text'
 ]
+
+COLOUR_ROLES: tuple[str, ...] = get_args(ColourRole.__value__)
 
 type Hex = Annotated[str, StringConstraints(pattern=r'^#[0-9a-fA-F]{6}$', to_lower=True)]
 

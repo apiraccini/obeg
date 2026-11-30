@@ -1,19 +1,19 @@
 """Corrections by form: the user sets Design system fields (or Brand details) directly."""
 
 from datetime import datetime
-from typing import Any, get_args
+from typing import Any
 
 from pydantic import ValidationError
 
 from app.domain.brand import Brand, BrandDetails
-from app.domain.design_system import ColourRole, DesignSystem, Voice
+from app.domain.design_system import COLOUR_ROLES, DesignSystem, Voice
 
 FONT_PATHS = ('heading_font', 'body_font')
 SINGLE_FIELDS = {
     name for name in DesignSystem.model_fields if name not in ('colours', 'extra_colours', 'voice')
 }
 GROUPS: dict[str, set[str] | None] = {
-    'colours': set(get_args(ColourRole.__value__)),
+    'colours': set(COLOUR_ROLES),
     'extra_colours': None,
     'voice': set(Voice.model_fields),
     'details': set(BrandDetails.model_fields),

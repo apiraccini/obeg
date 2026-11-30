@@ -9,14 +9,16 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic_ai import TextPart, ToolCallPart
 
-from app.api import brands
-from app.config import get_brand_files, get_brands, get_cost_log
+from app.api import brands, deps
+from app.api.deps import BRAND_BUSY
 from app.learning.agent import learning_agent
-from app.learning.service import LearningBusyError, is_learning
+from app.learning.service import is_learning
 from app.main import app
+from app.runs.registry import RunBusyError
 from app.storage.brand_files import BrandFiles
 from app.storage.brands import JsonBrandRepository
 from app.storage.costs import CostLog
+from app.storage.stores import get_brand_files, get_brands, get_cost_log
 from tests.helpers import HOME, Script, fake_learning_io
 
 PDF = ('guide.pdf', b'%PDF', 'application/pdf')
@@ -146,21 +148,21 @@ def test_learn_refuses_bad_requests(
 
 
 def test_learn_refuses_a_second_run(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(brands, 'is_learning', lambda brand_id: True)
+    monkeypatch.setattr(deps, 'is_learning', lambda brand_id: True)
     response = client.post('/api/brands/acme/learn', data={'url': 'acme.test'})
-    assert (response.status_code, response.json()['detail']) == (409, brands.BUSY)
+    assert (response.status_code, response.json()['detail']) == (409, BRAND_BUSY)
 
 
 def test_a_run_started_meanwhile_becomes_an_error_event(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     async def busy(*args: object) -> AsyncGenerator[Any]:
-        raise LearningBusyError('acme')
+        raise RunBusyError('acme')
         yield
 
     monkeypatch.setattr(brands, 'take_setup_turn', busy)
     stream = events(client.post('/api/brands/acme/learn', data={'url': 'acme.test'}).text)
-    assert stream == [('error', {'message': brands.BUSY})]
+    assert stream == [('error', {'message': BRAND_BUSY})]
 
 
 def test_a_failure_mid_stream_becomes_an_error_event_and_frees_the_brand(

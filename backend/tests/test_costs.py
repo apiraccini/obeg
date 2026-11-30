@@ -8,10 +8,10 @@ from pydantic_ai import ModelResponse, TextPart
 from pydantic_ai.messages import ModelResponseState
 from pydantic_ai.usage import RequestUsage
 
-from app.config import get_cost_log
 from app.domain.cost import Cost, CostEntry
 from app.main import app
 from app.storage.costs import CostLog
+from app.storage.stores import get_cost_log
 
 AT = datetime(2026, 11, 26, 12, tzinfo=UTC)
 
@@ -24,7 +24,7 @@ def entry(brand_id: str, kind: str, session_id: str | None, dollars: float) -> C
             'brand_id': brand_id,
             'session_id': session_id,
             'ref': 'x',
-            'outcome': 'learned' if kind == 'source' else 'completed',
+            'outcome': 'completed',
             'model': 'test',
             'cost': Cost(input_tokens=10, output_tokens=2, dollars=dollars, seconds=1.5),
         }
@@ -35,10 +35,10 @@ def entry(brand_id: str, kind: str, session_id: str | None, dollars: float) -> C
 def client(tmp_path: Path) -> Iterator[TestClient]:
     log = CostLog(tmp_path / 'data' / 'costs.jsonl')
     for e in [
-        entry('acme', 'source', None, 0.25),
+        entry('acme', 'setup', None, 0.25),
         entry('acme', 'turn', 's1', 0.5),
         entry('acme', 'turn', 's2', 1.0),
-        entry('zed', 'source', None, 2.0),
+        entry('zed', 'setup', None, 2.0),
     ]:
         log.append(e)
     app.dependency_overrides[get_cost_log] = lambda: log
@@ -51,7 +51,7 @@ def client(tmp_path: Path) -> Iterator[TestClient]:
     [
         ({}, 4, 3.75, 6.0),
         ({'brand_id': 'acme'}, 3, 1.75, 4.5),
-        ({'brand_id': 'acme', 'kind': 'source'}, 1, 0.25, 1.5),
+        ({'brand_id': 'acme', 'kind': 'setup'}, 1, 0.25, 1.5),
         ({'session_id': 's2'}, 1, 1.0, 1.5),
         ({'brand_id': 'nope'}, 0, 0.0, 0.0),
     ],

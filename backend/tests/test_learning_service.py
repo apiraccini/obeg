@@ -20,12 +20,12 @@ from app.learning.events import (
     TextDelta,
 )
 from app.learning.service import (
-    LearningBusyError,
     NewSource,
     is_learning,
     stop_learning,
     take_setup_turn,
 )
+from app.runs.registry import RunBusyError
 from app.storage.brand_files import BrandFiles
 from app.storage.brands import JsonBrandRepository
 from app.storage.costs import CostLog
@@ -184,7 +184,7 @@ async def test_a_turn_over_budget_fails_and_rolls_back(
     events = await store.turn(Script([VIEW], [UPDATE], [TextPart('never')]), [WEBSITE])
     failed = events[-1]
     assert isinstance(failed, SetupFailed)
-    assert failed.message.startswith('The agent used up its budget')
+    assert failed.message.startswith('The agent used up its limit')
     assert failed.brand.design_system == new_brand().design_system
     saved = store.brands.get('acme')
     assert saved and saved.images == [] and saved.design_system == new_brand().design_system
@@ -223,7 +223,7 @@ async def test_one_turn_at_a_time_and_unknown_brands(store: Store) -> None:
         task = asyncio.create_task(first_turn())
         await started.wait()
         assert is_learning('acme')
-        with pytest.raises(LearningBusyError):
+        with pytest.raises(RunBusyError):
             await anext(
                 take_setup_turn('acme', [], 'hi', None, store.brands, store.files, store.costs)
             )

@@ -9,43 +9,33 @@ import logging
 import time
 import uuid
 from collections.abc import AsyncGenerator
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Any, Literal
+from typing import Any
 
 import httpx
 from pydantic_ai import (
     AgentRunResultEvent,
+    AgentStreamEvent,
     CancellationToken,
     FunctionToolCallEvent,
     FunctionToolResultEvent,
     ModelMessage,
-    ModelRequest,
-    ModelResponse,
     PartDeltaEvent,
     PartStartEvent,
     TextPart,
     TextPartDelta,
-    ThinkingPart,
-    ToolReturnPart,
-    UserPromptPart,
     capture_run_messages,
 )
-from pydantic_ai.exceptions import RunCancelled, UnexpectedModelBehavior, UsageLimitExceeded
+from pydantic_ai.exceptions import RunCancelled
 
 from app.config import get_settings
 from app.domain.brand import Brand, BrandSource
 from app.domain.cost import Cost, CostEntry
 from app.domain.design_system import SourceKind
 from app.domain.setup import SetupTurn
-from app.learning.agent import (
-    REJECT_SOURCE,
-    UPDATE_DESIGN_SYSTEM,
-    LearnState,
-    Source,
-    run_learning,
-    step_label,
-)
+from app.domain.turn import TurnStatus
+from app.learning.agent import REJECT_SOURCE, UPDATE_DESIGN_SYSTEM, run_learning
 from app.learning.events import (
     DesignSystemChanged,
     SetupDone,
@@ -54,18 +44,23 @@ from app.learning.events import (
     SetupTurnView,
     Step,
     TextDelta,
+    step_label,
 )
+from app.learning.state import LearnState, Source
 from app.readers.base import ReadError
 from app.readers.document import DocumentReading, read_document
-from app.runs import OneAtATime, model_service_failure
+from app.runs.failures import failure_message
+from app.runs.messages import compact, history_of, stopped_messages, without_screenshots
+from app.runs.registry import Runs
 from app.storage.brand_files import BrandFiles
 from app.storage.brands import JsonBrandRepository
 from app.storage.costs import CostLog
-from app.studio.agent import drop_screenshot, map_parts, without_screenshots
 
 log = logging.getLogger('obeg.learning')
 
 PREVIEW_CHARS = 200
+
+_runs = Runs()
 
 
 @dataclass(frozen=True)
@@ -77,25 +72,13 @@ class NewSource:
     """The uploaded file; None for a website."""
 
 
-class LearningBusyError(Exception):
-    pass
-
-
-_learning = OneAtATime()
-_tokens: dict[str, CancellationToken] = {}
-
-
 def is_learning(brand_id: str) -> bool:
-    return _learning.busy(brand_id)
+    return _runs.busy(brand_id)
 
 
 def stop_learning(brand_id: str) -> bool:
     """Asks the running Setup Turn to stop; it then ends rolled back. False if none runs."""
-    token = _tokens.get(brand_id)
-    if token is None:
-        return False
-    token.cancel()
-    return True
+    return _runs.stop(brand_id)
 
 
 async def take_setup_turn(
@@ -107,22 +90,25 @@ async def take_setup_turn(
     files: BrandFiles,
     costs: CostLog,
 ) -> AsyncGenerator[SetupEvent]:
-    """Raises `KeyError` for an unknown Brand and `LearningBusyError` if a Turn is running."""
-    load(repo, brand_id)
-    if is_learning(brand_id):
-        raise LearningBusyError(brand_id)
-    async with _learning.lock(brand_id), httpx.AsyncClient() as http:
-        _tokens[brand_id] = token = CancellationToken()
-        try:
-            turn = Turn(load(repo, brand_id), sources, message, user_id, repo, files, costs, http)
-            async for event in turn.run(token):
-                yield event
-        finally:
-            _tokens.pop(brand_id, None)
+    """Raises `KeyError` for an unknown Brand and `RunBusyError` if a Turn is running."""
+    require_brand(repo, brand_id)
+    async with _runs.start(brand_id) as token, httpx.AsyncClient() as http:
+        # read again under the lock: the Brand may have changed while this Turn waited
+        run = SetupRun(
+            require_brand(repo, brand_id), sources, message, user_id, repo, files, costs, http
+        )
+        async for event in run.events(token):
+            yield event
+
+
+def require_brand(repo: JsonBrandRepository, brand_id: str) -> Brand:
+    if (brand := repo.get(brand_id)) is None:
+        raise KeyError(brand_id)
+    return brand
 
 
 @dataclass
-class Turn:
+class SetupRun:
     brand: Brand
     new: list[NewSource]
     message: str
@@ -138,7 +124,7 @@ class Turn:
     messages: list[ModelMessage] = field(default_factory=list)
     readings: dict[str, DocumentReading] = field(default_factory=dict)
 
-    async def run(self, token: CancellationToken) -> AsyncGenerator[SetupEvent]:
+    async def events(self, token: CancellationToken) -> AsyncGenerator[SetupEvent]:
         sources = await self.sources()
         state = LearnState(
             brand=self.brand,
@@ -153,8 +139,8 @@ class Turn:
             if source.new and source.error:
                 yield self.step(f'Could not read "{source.ref}": {source.error}')
         chat = self.files.setup_chat(self.brand.id)
-        history = [m for t in chat.turns if t.status != 'failed' for m in t.messages]
-        prompt = turn_prompt(sources, self.message)
+        history = history_of(chat.turns)
+        prompt = setup_prompt(sources, self.message)
         with capture_run_messages() as messages:
             try:
                 async with run_learning(state, prompt, compact(history), token) as events:
@@ -206,7 +192,7 @@ class Turn:
         self.steps.append(label)
         return Step(label=label)
 
-    def updates(self, event: Any, state: LearnState) -> list[SetupEvent]:
+    def updates(self, event: AgentStreamEvent, state: LearnState) -> list[SetupEvent]:
         match event:
             case PartStartEvent(part=TextPart(content=text)):
                 text = f'\n\n{text}' if self.reply else text
@@ -232,7 +218,7 @@ class Turn:
 
     def close(
         self,
-        status: Literal['completed', 'stopped', 'failed'],
+        status: TurnStatus,
         state: LearnState,
         own: list[ModelMessage],
         prompt: str,
@@ -240,9 +226,10 @@ class Turn:
     ) -> SetupDone | SetupFailed:
         """Logs the cost, saves the Brand (rolled back unless completed) and the Setup Turn."""
         cost = Cost.of(own, time.perf_counter() - self.started)
-        message = failure_message(error) if error else None
+        message = failure_message(error, 'the Design system') if error else None
         if status == 'stopped':
-            self.messages = stopped_messages(prompt, self.reply)
+            self.messages = stopped_messages(prompt, self.reply, 'the Design system')
+            self.discard_uploads()
         turn = SetupTurn(
             id=uuid.uuid4().hex[:12],
             started_at=self.now,
@@ -278,12 +265,15 @@ class Turn:
             return SetupFailed(message=message or '', turn=view, brand=brand)
         return SetupDone(turn=view, brand=brand)
 
+    def discard_uploads(self) -> None:
+        """A stopped Turn records no Brand source, so it keeps no file it stored."""
+        known = {s.ref for s in self.brand.sources}
+        for new in self.new:
+            if new.data is not None and new.ref not in known:
+                self.files.delete_source(self.brand.id, new.ref)
+
     def saved(
-        self,
-        stored: Brand,
-        state: LearnState,
-        status: Literal['completed', 'stopped', 'failed'],
-        error: str | None,
+        self, stored: Brand, state: LearnState, status: TurnStatus, error: str | None
     ) -> Brand:
         if status == 'stopped':
             return stored
@@ -317,13 +307,7 @@ class Turn:
         )
 
 
-def load(repo: JsonBrandRepository, brand_id: str) -> Brand:
-    if (brand := repo.get(brand_id)) is None:
-        raise KeyError(brand_id)
-    return brand
-
-
-def turn_prompt(sources: list[Source], message: str) -> str:
+def setup_prompt(sources: list[Source], message: str) -> str:
     new = [s for s in sources if s.new]
     lines = []
     if new:
@@ -336,41 +320,3 @@ def turn_prompt(sources: list[Source], message: str) -> str:
     if message.strip():
         lines.append(f'The user says:\n{message.strip()}' if new else message.strip())
     return '\n'.join(lines)
-
-
-def compact(messages: list[ModelMessage]) -> list[ModelMessage]:
-    """Past Turns as the model sees them (ADR 0008): calls keep their arguments, tool results
-    shrink to "ok"; screenshots and thinking go."""
-
-    def part(p: Any) -> Any:
-        if isinstance(p, ThinkingPart):
-            return None
-        if isinstance(p, ToolReturnPart):
-            return replace(p, content='ok')
-        return drop_screenshot(p)
-
-    return map_parts(messages, part)
-
-
-def stopped_messages(prompt: str, reply: str) -> list[ModelMessage]:
-    """A stopped Turn's chat, without tool calls: its changes were not kept."""
-    note = (
-        f'{reply}\n[The user stopped this Turn; its changes to the Design system were discarded.]'
-    )
-    return [
-        ModelRequest(parts=[UserPromptPart(prompt)]),
-        ModelResponse(parts=[TextPart(note.strip())]),
-    ]
-
-
-def failure_message(error: Exception) -> str:
-    match error:
-        case UsageLimitExceeded():
-            return 'The agent used up its budget for one Turn; the Design system was not changed.'
-        case UnexpectedModelBehavior():
-            return 'The model kept failing the checks; the Design system was not changed.'
-        case _ if message := model_service_failure(error):
-            return message
-        case _:
-            log.exception('setup turn failed', exc_info=error)
-            return 'Something went wrong; the Design system was not changed. See the server log.'

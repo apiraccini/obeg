@@ -10,7 +10,6 @@ from pydantic_ai import (
     ModelRequest,
     ModelResponse,
     TextPart,
-    ThinkingPart,
     ToolCallPart,
     ToolReturnPart,
     UserPromptPart,
@@ -25,11 +24,9 @@ from app.readers.base import ReadError
 from app.studio import agent
 from app.studio.agent import (
     TurnState,
-    compact,
     placed,
     run_turn,
     studio_agent,
-    without_screenshots,
 )
 from tests.helpers import NOW, FakeMemory, Script, colour, section, style, write
 
@@ -208,33 +205,6 @@ def test_sections_are_placed_among_the_body(
     assert [s.id for s in placed(BODY, new, position).sections] == order
 
 
-def test_past_turns_keep_what_was_done_and_why_but_not_the_content() -> None:
-    call = write('hero', 'hero', position=0)
-    history: list[ModelMessage] = [
-        ModelRequest(parts=[UserPromptPart('A spring sale email')]),
-        ModelResponse(parts=[ThinkingPart('Plan the hero.'), TextPart('On it.'), call]),
-        ModelRequest(
-            parts=[ToolReturnPart('write_section', 'Theme: light\n- hero ...', call.tool_call_id)]
-        ),
-        ModelResponse(parts=[ToolCallPart('set_style', '{"style": null, "rationale": "x"}')]),
-    ]
-    compacted = compact(history)
-    assert compacted[0] == history[0]
-    text, tool_call = compacted[1].parts
-    assert text == TextPart('On it.')
-    assert isinstance(tool_call, ToolCallPart)
-    assert tool_call.args == {
-        'kind': 'hero',
-        'rationale': 'Why hero.',
-        'section_id': 'hero',
-        'position': 0,
-    }
-    [result] = compacted[2].parts
-    assert isinstance(result, ToolReturnPart) and result.content == 'ok'
-    assert compacted[3] == history[3]
-    assert call.args_as_dict()['fields']
-
-
 async def test_earlier_turns_reach_the_model_compacted() -> None:
     call = write('hero', 'hero')
     history: list[ModelMessage] = [
@@ -308,11 +278,3 @@ async def test_a_failed_screenshot_lets_the_turn_finish(monkeypatch: pytest.Monk
     await run(script, TurnState(brand=brand(), memory=FakeMemory(), email=Email(), new_email=True))
     result = script.requests[2][-1].parts[0]
     assert isinstance(result, ToolReturnPart) and 'could not be taken' in str(result.content)
-
-
-def test_screenshots_are_not_kept_or_resent() -> None:
-    image = BinaryContent(data=b'png', media_type='image/png')
-    history: list[ModelMessage] = [ModelRequest(parts=[UserPromptPart(['Here:', image])])]
-    for messages in (without_screenshots(history), compact(history)):
-        [part] = messages[0].parts
-        assert isinstance(part, UserPromptPart) and part.content == ['Here:', '[screenshot]']

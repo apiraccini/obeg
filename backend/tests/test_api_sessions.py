@@ -9,13 +9,15 @@ from fastapi.testclient import TestClient
 from pydantic_ai import TextPart, ToolCallPart, UserPromptPart
 
 from app.api import sessions as sessions_api
-from app.config import Settings, get_brands, get_cost_log, get_sessions, get_users
+from app.config import Settings
 from app.main import app
+from app.runs.prompts import PROMPTS
 from app.storage.brands import JsonBrandRepository
 from app.storage.costs import CostLog
 from app.storage.sessions import JsonSessionRepository
+from app.storage.stores import get_brands, get_cost_log, get_sessions, get_users
 from app.storage.users import JsonUserRepository
-from app.studio import agent, service
+from app.studio import agent
 from app.studio.agent import studio_agent
 from tests.helpers import VALID, Script, learned_brand, style, write
 
@@ -170,7 +172,7 @@ def test_a_failed_turn_is_rolled_back_costed_and_kept_out_of_the_history(
     )
     name, error = stream[-1]
     assert (name, error['turn']['status']) == ('error', 'failed')
-    assert 'invalid Sections' in error['message']
+    assert 'kept failing the checks' in error['message']
     view = client.get(f'/api/sessions/{session_id}').json()
     assert view['current']['number'] == 1
     assert view['current']['email']['sections'][2]['fields']['body'] == VALID['text']['body']
@@ -211,7 +213,7 @@ def test_a_changed_design_system_shows_in_the_download_and_is_mentioned_next_tur
     assert '#0000aa' in download.text
     script = Script([TextPart('Noted.')])
     turn(client, session_id, script)
-    assert service.DESIGN_SYSTEM_CHANGED in (script.instructions[0] or '')
+    assert PROMPTS.design_system_changed in (script.instructions[0] or '')
 
 
 @pytest.mark.parametrize(

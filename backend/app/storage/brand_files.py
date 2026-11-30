@@ -40,6 +40,9 @@ class BrandFiles:
         path.parent.mkdir(parents=True, exist_ok=True)
         write_atomic(path, data)
 
+    def delete_source(self, brand_id: str, name: str) -> None:
+        self._source_path(brand_id, name).unlink(missing_ok=True)
+
     def source(self, brand_id: str, name: str) -> bytes | None:
         path = self._source_path(brand_id, name)
         return path.read_bytes() if path.exists() else None

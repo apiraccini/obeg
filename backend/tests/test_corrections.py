@@ -6,11 +6,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.api import corrections as corrections_api
-from app.config import get_brands
 from app.domain.brand import Brand, BrandImage
 from app.learning.corrections import CorrectionError, corrected
 from app.main import app
 from app.storage.brands import JsonBrandRepository
+from app.storage.stores import get_brands
 from tests.helpers import NOW, learned_brand
 
 IMAGE = BrandImage(id='img-1', url='https://acme.test/a.png', label='logo', alt_text='Acme')

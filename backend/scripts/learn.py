@@ -13,12 +13,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from app import browser
-from app.config import get_brand_files, get_brands, get_cost_log
 from app.domain.brand import Brand
 from app.domain.design_system import sourced_values
 from app.learning.agent import learning_agent
 from app.learning.events import DesignSystemChanged, SetupDone, SetupFailed, Step, TextDelta
 from app.learning.service import NewSource, take_setup_turn
+from app.storage.stores import get_brand_files, get_brands, get_cost_log
 
 
 async def main(args: argparse.Namespace) -> None:

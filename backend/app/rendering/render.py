@@ -15,7 +15,7 @@ from markupsafe import Markup, escape
 from app.domain.brand import Brand
 from app.domain.colour import blend
 from app.domain.email import SAFE_SCHEMES, Email, SectionKind
-from app.rendering.look import Look, look_for
+from app.rendering.look import CropLoader, Look, look_for
 
 PLACEHOLDER = re.compile(r'\[[A-Z][A-Z0-9 _/-]*\](?!\()')
 LINK = re.compile(r'\[([^\]]+)\]\(([^)\s]+)\)')
@@ -55,8 +55,11 @@ def is_safe(url: object) -> bool:
     return isinstance(url, str) and url.lower().startswith(SAFE_SCHEMES)
 
 
-def render_email(email: Email, brand: Brand, *, preview: bool) -> str:
-    look = look_for(brand, email.style, inline_crops=not preview)
+def render_email(
+    email: Email, brand: Brand, *, preview: bool, crops: CropLoader | None = None
+) -> str:
+    """`crops` is given for the HTML that is sent, so stored crops are inlined in it."""
+    look = look_for(brand, email.style, inline_crops=None if preview else crops)
     subject, preheader = email.section('subject'), email.section('preheader')
     sections = Markup('\n').join(
         render_section(look, s.id, s.kind, s.fields, preview=preview) for s in email.body

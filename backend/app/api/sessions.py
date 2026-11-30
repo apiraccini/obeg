@@ -2,24 +2,34 @@ import logging
 from collections.abc import AsyncIterable
 from contextlib import aclosing
 from datetime import UTC, datetime
+from functools import partial
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import BaseModel, Field, StringConstraints
 
-from app.api.brands import get_brand
-from app.api.deps import BrandsDep, CostLogDep, CurrentUserDep, SessionsDep
+from app.api.deps import (
+    BrandDep,
+    BrandFilesDep,
+    BrandsDep,
+    CostLogDep,
+    CurrentUserDep,
+    SessionsDep,
+    get_brand,
+)
 from app.config import get_settings
 from app.domain.brand import Brand
 from app.domain.email import Email
 from app.domain.session import SectionComment, Session, SessionSummary
 from app.rendering.render import render_email
+from app.runs.registry import RunBusyError
 from app.studio.events import TurnView
-from app.studio.service import TurnBusyError, is_busy, stop_turn, take_turn
+from app.studio.service import is_busy, stop_turn, take_turn
 
 BUSY = 'This Session is already working on a message.'
 NOT_LEARNED = 'Learn this Brand first, in Setup.'
+MAX_COMMENTS = 50
 
 log = logging.getLogger('obeg.api')
 
@@ -57,22 +67,20 @@ class SessionView(BaseModel):
         )
 
 
-class NewTurn(BaseModel):
+class NewStudioTurn(BaseModel):
     message: Annotated[str, StringConstraints(strip_whitespace=True)]
-    comments: list[SectionComment] = Field(default=[], max_length=50)
+    comments: list[SectionComment] = Field(default=[], max_length=MAX_COMMENTS)
 
 
 @router.get('/brands/{brand_id}/sessions')
 def list_sessions(
-    brand: Annotated[Brand, Depends(get_brand)], sessions: SessionsDep, user: CurrentUserDep
+    brand: BrandDep, sessions: SessionsDep, user: CurrentUserDep
 ) -> list[SessionSummary]:
     return sessions.for_brand(brand.id, user.id)
 
 
 @router.post('/brands/{brand_id}/sessions', status_code=status.HTTP_201_CREATED)
-def create_session(
-    brand: Annotated[Brand, Depends(get_brand)], sessions: SessionsDep, user: CurrentUserDep
-) -> SessionView:
+def create_session(brand: BrandDep, sessions: SessionsDep, user: CurrentUserDep) -> SessionView:
     session = Session(
         id=sessions.new_id(), brand_id=brand.id, user_id=user.id, created_at=datetime.now(UTC)
     )
@@ -100,19 +108,21 @@ def read_session(session: SessionDep, brand: SessionBrandDep) -> SessionView:
 
 
 @router.get('/sessions/{session_id}/email.html')
-def download_email(session: SessionDep, brand: SessionBrandDep) -> Response:
+def download_email(session: SessionDep, brand: SessionBrandDep, files: BrandFilesDep) -> Response:
     """The latest Revision as sent, rendered with the current Design system like the preview."""
     if session.current is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, 'This Session has no Email yet.')
     name = f'{session.brand_id}-{session.id}-r{session.current.number}.html'
     return Response(
-        render_email(session.current.email, brand, preview=False),
+        render_email(
+            session.current.email, brand, preview=False, crops=partial(files.image, brand.id)
+        ),
         media_type='text/html',
         headers={'Content-Disposition': f'attachment; filename="{name}"'},
     )
 
 
-def checked_turn(new: NewTurn, session: SessionDep, brand: SessionBrandDep) -> NewTurn:
+def checked_turn(new: NewStudioTurn, session: SessionDep, brand: SessionBrandDep) -> NewStudioTurn:
     """Checked before the stream starts, so these errors stay HTTP errors."""
     limit = get_settings().max_message_chars
     if not new.message and not new.comments:
@@ -135,7 +145,7 @@ def checked_turn(new: NewTurn, session: SessionDep, brand: SessionBrandDep) -> N
 @router.post('/sessions/{session_id}/turns', response_class=EventSourceResponse)
 async def post_turn(
     session_id: str,
-    new: Annotated[NewTurn, Depends(checked_turn)],
+    new: Annotated[NewStudioTurn, Depends(checked_turn)],
     sessions: SessionsDep,
     repo: BrandsDep,
     costs: CostLogDep,
@@ -146,7 +156,7 @@ async def post_turn(
         async with aclosing(turn) as events:
             async for event in events:
                 yield ServerSentEvent(data=event, event=event.type)
-    except TurnBusyError:
+    except RunBusyError:
         yield ServerSentEvent(data={'message': BUSY}, event='error')
     except Exception:
         log.exception('turn stream failed session=%s', session_id)

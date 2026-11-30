@@ -1,5 +1,4 @@
 from datetime import datetime
-from typing import Literal
 
 from pydantic import BaseModel
 from pydantic_ai import ModelMessage
@@ -7,6 +6,7 @@ from pydantic_ai import ModelMessage
 from app.domain.cost import Cost
 from app.domain.email import Email
 from app.domain.memory import MemoryEdit
+from app.domain.turn import TurnStatus
 from app.domain.user import DEMO_USER_ID
 
 
@@ -22,7 +22,7 @@ class Turn(BaseModel):
     comments: list[SectionComment] = []
     reply: str = ''
     """The agent's text to the user, as shown in the chat."""
-    status: Literal['completed', 'stopped', 'failed']
+    status: TurnStatus
     error: str | None = None
     """Why a failed Turn failed, as shown to the user."""
     revision: int | None = None

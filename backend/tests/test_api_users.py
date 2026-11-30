@@ -4,8 +4,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app.config import get_users
 from app.main import app
+from app.storage.stores import get_users
 from app.storage.users import JsonUserRepository
 
 
