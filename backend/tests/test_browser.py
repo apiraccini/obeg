@@ -33,7 +33,7 @@ def test_load_errors_are_worded_for_the_user(error: PlaywrightError, message: st
 async def test_a_browser_that_cannot_launch_is_a_read_error_and_the_app_still_starts() -> None:
     async with browser.shared:
         with pytest.raises(ReadError, match='could not start'):
-            await browser.render_page('https://acme.test/')
+            await browser.view_page('https://acme.test/')
 
 
 class Site(BaseHTTPRequestHandler):
@@ -60,8 +60,7 @@ def site() -> Iterator[str]:
 async def test_real_browser_renders_the_window_and_the_dom_after_scripts(tmp_path: Path) -> None:
     page = tmp_path / 'page.html'
     page.write_text('<p id="p">static</p><script>p.textContent = "ran" + "-js"</script>')
-    rendered = await browser.render_page(page.as_uri(), window=(400, 300))
-    assert rendered.screenshot[16:24] == (400).to_bytes(4) + (300).to_bytes(4)
+    rendered = await browser.view_page(page.as_uri())
     assert 'ran-js' in rendered.html
 
 
@@ -82,7 +81,7 @@ async def test_real_browser_renders_html_without_scripts() -> None:
 async def test_real_browser_load_failures_say_why(site: str, path: str | None, reason: str) -> None:
     url = f'{site}{path}' if path else 'http://127.0.0.1:9/'
     with pytest.raises(ReadError, match=reason):
-        await browser.render_page(url)
+        await browser.view_page(url)
 
 
 OVERLAID = """<html><body style="margin:0">

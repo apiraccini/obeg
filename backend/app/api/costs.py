@@ -19,7 +19,7 @@ def read_costs(
     costs: CostLogDep,
     brand_id: str | None = None,
     session_id: str | None = None,
-    kind: Literal['source', 'turn', 'setup'] | None = None,
+    kind: Literal['turn', 'setup'] | None = None,
 ) -> CostReport:
     entries = costs.entries(brand_id=brand_id, session_id=session_id, kind=kind)
     return CostReport(total=sum((e.cost for e in entries), Cost()), entries=entries)

@@ -14,17 +14,6 @@ class JsonBrandRepository:
     def __init__(self, root: Path) -> None:
         self.root = root
         self.root.mkdir(parents=True, exist_ok=True)
-        self._migrate()
-
-    def _migrate(self) -> None:
-        """Moves the old flat `<id>.json` files into their folder."""
-        for old in self.root.glob('*.json'):
-            if not BRAND_ID.fullmatch(old.stem):
-                continue
-            new = self.root / old.stem / 'brand.json'
-            if not new.exists():
-                new.parent.mkdir(exist_ok=True)
-                old.replace(new)
 
     def folder(self, brand_id: str) -> Path:
         if not BRAND_ID.fullmatch(brand_id):

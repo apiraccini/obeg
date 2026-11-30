@@ -4,6 +4,8 @@ from typing import Literal
 from pydantic import BaseModel
 from pydantic_ai import ModelMessage, ModelResponse
 
+from app.domain.turn import TurnStatus
+
 
 class Cost(BaseModel):
     input_tokens: int = 0
@@ -40,15 +42,14 @@ class Cost(BaseModel):
 
 
 class CostEntry(BaseModel):
-    """One line of `data/costs.jsonl`: a Session Turn, a Setup Turn, or (before the
-    Learning agent) one learned Brand source."""
+    """One line of `data/costs.jsonl`: a Session Turn or a Setup Turn."""
 
     at: datetime
-    kind: Literal['source', 'turn', 'setup']
+    kind: Literal['turn', 'setup']
     brand_id: str
     session_id: str | None = None
     ref: str
-    """The Turn's id, or the Brand source's URL or file name."""
-    outcome: Literal['learned', 'completed', 'stopped', 'failed']
+    """The Turn's id."""
+    outcome: TurnStatus
     model: str
     cost: Cost

@@ -1,10 +1,9 @@
 import httpx
 import pytest
 
-from app.domain.design_system import DesignSystem, Font
+from app.domain.design_system import Font
 from app.readers import fonts
-from app.readers.fonts import google_font_url, with_web_fonts
-from tests.helpers import NOW
+from app.readers.fonts import google_font_url, with_web_font
 
 pytestmark = pytest.mark.anyio
 
@@ -41,18 +40,12 @@ async def test_fonts_get_their_stylesheet_only_from_google(
         return CSS_URL if family == 'Bebas Neue' else None
 
     monkeypatch.setattr(fonts, 'google_font_url', lookup)
-    sourced = {'source': 'website', 'updated_at': NOW}
-    injected = {'family': 'Acumin Pro', 'fallback': 'Arial', 'web_font_url': 'https://x.test/a.css'}
-    ds = DesignSystem.model_validate(
-        {
-            'heading_font': {'value': {'family': 'Bebas Neue', 'fallback': 'Arial'}, **sourced},
-            'body_font': {'value': injected, **sourced},
-        }
-    )
+    injected = Font(family='Acumin Pro', fallback='Arial', web_font_url='https://x.test/a.css')
     async with httpx.AsyncClient() as http:
-        resolved = await with_web_fonts(ds, http)
-    assert resolved.heading_font and resolved.heading_font.value.web_font_url == CSS_URL
-    assert resolved.body_font and resolved.body_font.value.web_font_url is None
+        google = await with_web_font(Font(family='Bebas Neue', fallback='Arial'), http)
+        other = await with_web_font(injected, http)
+    assert google and google.web_font_url == CSS_URL
+    assert other and other.web_font_url is None
 
 
 def test_the_model_never_sees_the_stylesheet_field() -> None:

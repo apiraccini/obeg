@@ -162,13 +162,6 @@ async def snapshot(page: Page) -> RenderedPage:
     return RenderedPage(screenshot=shot, html=html[:MAX_DOM_BYTES], url=page.url)
 
 
-async def render_page(url: str, window: tuple[int, int] | None = None) -> RenderedPage:
-    """The viewport at the load event, and the DOM after scripts ran."""
-    async with shared.page(window or get_settings().website_window) as page:
-        await goto(page, url)
-        return await snapshot(page)
-
-
 async def view_page(
     url: str, *, scroll_to: int | None = None, selector: str | None = None
 ) -> RenderedPage:

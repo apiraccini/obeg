@@ -50,22 +50,6 @@ def test_all_is_sorted_by_name_and_saving_again_overwrites(tmp_path: Path) -> No
     ]
 
 
-def test_old_flat_files_move_into_their_folder(tmp_path: Path) -> None:
-    old, kept = brand('old', 'Old'), brand('both', 'Both, folder copy')
-    (tmp_path / 'old.json').write_text(old.model_dump_json())
-    (tmp_path / 'both').mkdir()
-    (tmp_path / 'both' / 'brand.json').write_text(kept.model_dump_json())
-    (tmp_path / 'both.json').write_text(brand('both', 'Both, flat copy').model_dump_json())
-    (tmp_path / 'Not An Id.json').write_text('{}')
-
-    repo = JsonBrandRepository(tmp_path)
-
-    assert repo.all() == [kept, old]
-    assert not (tmp_path / 'old.json').exists()
-    assert (tmp_path / 'Not An Id.json').exists()
-    assert JsonBrandRepository(tmp_path).all() == [kept, old]
-
-
 def test_update_is_a_read_modify_write(tmp_path: Path) -> None:
     repo = JsonBrandRepository(tmp_path)
     repo.save(Brand(id='acme', name='', created_at=NOW))
