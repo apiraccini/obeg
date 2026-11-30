@@ -1,5 +1,5 @@
 """The Studio agent: edits the Email through Section tools (ADR 0005), sees the chat with past
-Turns compacted (ADR 0008) and the current Email in its instructions."""
+Turns compacted and the current Email after the user's message (ADR 0008)."""
 
 import json
 from contextlib import AbstractAsyncContextManager
@@ -19,7 +19,6 @@ from pydantic_ai import (
     ToolReturn,
 )
 from pydantic_ai.capabilities import Caching
-from pydantic_ai.tools import ToolDefinition
 from pydantic_ai.usage import UsageLimits
 
 from app.config import get_settings
@@ -47,7 +46,7 @@ from app.readers.fonts import with_web_font
 from app.rendering.look import CropLoader
 from app.rendering.render import render_email
 from app.rendering.screenshot import screenshot
-from app.runs.messages import compact
+from app.runs.messages import TURN_CONTEXT, compact
 from app.runs.prompts import PROMPTS
 
 WRITE_SECTION = 'write_section'
@@ -91,16 +90,23 @@ studio_agent = Agent(
 
 @studio_agent.instructions
 def brand_context(ctx: RunContext[TurnState]) -> str:
-    """Most stable first, the Email last, so the prompt cache holds as far as it can."""
+    """What changes with the Brand, not with the Turn; the Turn's own state follows the message."""
     state = ctx.deps
-    parts = [
-        f'Brand: {json.dumps(state.brand.name, ensure_ascii=False)}',
-        f'Design system:\n{describe(state.brand.design_system, "Nothing learned yet.")}',
-        f'Brand details (the footer shows them):\n{describe(state.brand.details, "None.")}',
-        f'Brand images:\n{describe_images(state.brand)}',
-        f'Memory when this Turn started (edit_memory results show it as it changes):\n'
-        f'{state.memory_at_start or "Empty."}',
-    ]
+    return '\n\n'.join(
+        [
+            f'Brand: {json.dumps(state.brand.name, ensure_ascii=False)}',
+            f'Design system:\n{describe(state.brand.design_system, "Nothing learned yet.")}',
+            f'Brand details (the footer shows them):\n{describe(state.brand.details, "None.")}',
+            f'Brand images:\n{describe_images(state.brand)}',
+            f'Memory when this Turn started (edit_memory results show it as it changes):\n'
+            f'{state.memory_at_start or "Empty."}',
+        ]
+    )
+
+
+def turn_context(state: TurnState) -> str:
+    """The last part of the user prompt: what is variable, after everything the cache can hold."""
+    parts = [TURN_CONTEXT]
     if state.design_system_note:
         parts.append(state.design_system_note)
     parts.append(
@@ -214,7 +220,7 @@ def run_turn(
     Rationale but not their fields."""
     settings = get_settings()
     return studio_agent.run_stream_events(
-        prompt,
+        [prompt, turn_context(state)],
         message_history=compact(history, {WRITE_SECTION: 'fields'}),
         deps=state,
         model=settings.studio_model,
@@ -227,16 +233,13 @@ def run_turn(
     )
 
 
-async def offer_view(ctx: RunContext[TurnState], tool: ToolDefinition) -> ToolDefinition | None:
-    state = ctx.deps
-    return tool if state.new_email and state.changed and not state.viewed else None
-
-
-@studio_agent.tool(prepare=offer_view, sequential=True)
+@studio_agent.tool(sequential=True)
 async def view_email(ctx: RunContext[TurnState]) -> ToolReturn | str:
     """See a screenshot of the Email as it will be sent. Call it once, after building a new
     Email, then fix anything that looks wrong."""
     state = ctx.deps
+    if state.viewed or not (state.new_email and state.changed):
+        return 'Nothing to check now; finish.'
     state.viewed = True
     try:
         png = await screenshot(

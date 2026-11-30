@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 import pytest
-from pydantic_ai import ModelMessage, TextPart, ToolCallPart
+from pydantic_ai import ModelMessage, TextPart, ToolCallPart, UserPromptPart
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
 
 from app.domain.brand import Brand, BrandSource
@@ -24,6 +24,7 @@ from app.readers.document import DocumentReading
 from app.readers.page import parse_page
 from app.readers.styles import StyleHints
 from app.readers.website import WebsiteReading
+from app.runs.messages import TURN_CONTEXT
 
 NOW = datetime(2026, 11, 25, 12, tzinfo=UTC)
 
@@ -89,6 +90,16 @@ class Script:
         self.requests: list[list[ModelMessage]] = []
         self.instructions: list[str | None] = []
         self.tools: list[set[str]] = []
+
+    def turn_context(self) -> str:
+        """The Turn context sent after the user's message in the first request."""
+        parts = [p for p in self.requests[0][-1].parts if isinstance(p, UserPromptPart)]
+        return '\n'.join(
+            c
+            for p in parts
+            for c in ([p.content] if isinstance(p.content, str) else p.content)
+            if isinstance(c, str) and c.startswith(TURN_CONTEXT)
+        )
 
     def model(self) -> FunctionModel:
         return FunctionModel(stream_function=self.stream)

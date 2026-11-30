@@ -17,6 +17,10 @@ from pydantic_ai import (
 
 from app.runs.prompts import PROMPTS
 
+TURN_CONTEXT = '[Turn context]'
+"""Starts the part of a user prompt that carries the state at the start of the Turn; it is
+sent to the model but never saved, so past Turns do not each keep a copy."""
+
 
 class SavedTurn(Protocol):
     @property
@@ -41,17 +45,20 @@ def map_parts(messages: list[ModelMessage], change: Callable[[Any], Any]) -> lis
     ]
 
 
-def _drop_screenshot(part: Any) -> Any:
+def _plain_prompt(part: Any) -> Any:
+    """A user prompt without its screenshots and Turn context."""
     if isinstance(part, UserPromptPart) and not isinstance(part.content, str):
-        return replace(
-            part, content=[c if isinstance(c, str) else '[screenshot]' for c in part.content]
-        )
+        kept = [c for c in part.content if not (isinstance(c, str) and c.startswith(TURN_CONTEXT))]
+        content = [c if isinstance(c, str) else '[screenshot]' for c in kept]
+        if len(kept) < len(part.content) and len(content) == 1:
+            return replace(part, content=content[0])
+        return replace(part, content=content)
     return part
 
 
 def without_screenshots(messages: list[ModelMessage]) -> list[ModelMessage]:
-    """The messages with each screenshot replaced by a short note, for storage."""
-    return map_parts(messages, _drop_screenshot)
+    """The messages as stored: each screenshot a short note, the Turn context left out."""
+    return map_parts(messages, _plain_prompt)
 
 
 def compact(
@@ -69,7 +76,7 @@ def compact(
             return replace(p, args=args)
         if isinstance(p, ToolReturnPart):
             return replace(p, content='ok')
-        return _drop_screenshot(p)
+        return _plain_prompt(p)
 
     return map_parts(messages, part)
 

@@ -11,6 +11,7 @@ from pydantic_ai import TextPart, ToolCallPart, UserPromptPart
 from app.api import sessions as sessions_api
 from app.config import Settings
 from app.main import app
+from app.runs.messages import TURN_CONTEXT
 from app.runs.prompts import PROMPTS
 from app.storage.brands import JsonBrandRepository
 from app.storage.costs import CostLog
@@ -114,6 +115,7 @@ def test_a_first_email_streams_into_the_preview_and_is_saved(
         if isinstance(p, UserPromptPart) and not isinstance(p.content, str)
     ]
     assert prompts and all('[screenshot]' in content for content in prompts)
+    assert TURN_CONTEXT not in str(saved.turns[0].messages)
     [entry] = costs.entries(session_id=session_id)
     assert (entry.kind, entry.outcome, entry.ref) == ('turn', 'completed', done['turn']['id'])
     assert [s['id'] for s in client.get('/api/brands/acme/sessions').json()] == [session_id]
@@ -131,8 +133,8 @@ def test_a_follow_up_with_comments_builds_on_the_last_revision(client: TestClien
     sent = script.requests[0]
     [request] = sent[-1].parts
     assert isinstance(request, UserPromptPart)
-    assert request.content == 'Comments on Sections:\n- Section "hero": shorter headline'
-    assert '"headline": "Run slow"' in (script.instructions[0] or '')
+    assert request.content[0] == 'Comments on Sections:\n- Section "hero": shorter headline'
+    assert '"headline": "Run slow"' in script.turn_context()
     assert "'fields'" not in str(sent[1].parts)
     view = client.get(f'/api/sessions/{session_id}').json()
     hero = view['current']['email']['sections'][1]
@@ -213,7 +215,7 @@ def test_a_changed_design_system_shows_in_the_download_and_is_mentioned_next_tur
     assert '#0000aa' in download.text
     script = Script([TextPart('Noted.')])
     turn(client, session_id, script)
-    assert PROMPTS.design_system_changed in (script.instructions[0] or '')
+    assert PROMPTS.design_system_changed in script.turn_context()
 
 
 @pytest.mark.parametrize(

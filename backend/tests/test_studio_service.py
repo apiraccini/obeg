@@ -123,7 +123,7 @@ async def test_the_session_is_read_after_the_run_lock(
     with studio_agent.override(model=script.model()):
         async for _ in take_turn(session_id, 'Go', [], gated, brands, costs):
             pass
-    assert '"Run slow"' in (script.instructions[0] or '')
+    assert '"Run slow"' in script.turn_context()
 
 
 @pytest.mark.anyio

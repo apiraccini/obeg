@@ -149,12 +149,14 @@ async def test_remove_and_theme_change_the_email_and_instructions_show_the_brand
     for expected in [
         'colours.primary: {"hex": "#c8102e"',
         '- img-1: {"label": "hero", "alt": "Runner"}',
-        '- text (id "intro")',
-        'The Design system changed.',
         'as it changes):\nNo emojis.',
     ]:
         assert expected in instructions
     assert set(script.instructions) == {instructions}
+    context = script.turn_context()
+    assert '- text (id "intro")' in context and 'The Design system changed.' in context
+    assert context.index('The Design system changed.') < context.index('(id "intro")')
+    assert '(id "intro")' not in instructions
 
 
 async def test_memory_edits_are_saved_and_refused_edits_retried() -> None:
@@ -241,13 +243,14 @@ async def test_a_new_email_is_viewed_once_as_sent(camera: list[str]) -> None:
     script = Script([write('hero', 'hero', image_id=None)], [VIEW], [VIEW], [TextPart('Done.')])
     state = TurnState(brand=brand(), memory=FakeMemory(), email=Email(), new_email=True)
     await run(script, state)
-    assert 'view_email' not in script.tools[0]
-    assert 'view_email' in script.tools[1] and 'view_email' not in script.tools[2]
+    assert all('view_email' in tools for tools in script.tools)
     [html] = camera
     assert 'data-section-id' not in html and 'Run slow' in html
     screenshot = script.requests[2][-1].parts[-1]
     assert isinstance(screenshot, UserPromptPart)
     assert BinaryContent(data=b'png', media_type='image/png') in list(screenshot.content)
+    again = script.requests[3][-1].parts[0]
+    assert isinstance(again, ToolReturnPart) and 'Nothing to check' in str(again.content)
 
 
 @pytest.mark.parametrize(
@@ -258,15 +261,17 @@ async def test_a_new_email_is_viewed_once_as_sent(camera: list[str]) -> None:
         (Email(sections=[section('hero', 'hero')]), True, True),
     ],
 )
-async def test_view_email_is_offered_only_after_building_a_new_email(
+async def test_view_email_has_nothing_to_show_unless_a_new_email_was_built(
     camera: list[str], email: Email, new_email: bool, viewed: bool
 ) -> None:
-    script = Script([TextPart('Sure.')])
+    script = Script([VIEW], [TextPart('Sure.')])
     state = TurnState(
         brand=brand(), memory=FakeMemory(), email=email, new_email=new_email, viewed=viewed
     )
     await run(script, state)
-    assert 'view_email' not in script.tools[0]
+    result = script.requests[1][-1].parts[0]
+    assert isinstance(result, ToolReturnPart) and 'Nothing to check' in str(result.content)
+    assert camera == []
 
 
 async def test_a_failed_screenshot_lets_the_turn_finish(monkeypatch: pytest.MonkeyPatch) -> None:
