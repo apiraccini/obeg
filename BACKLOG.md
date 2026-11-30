@@ -67,17 +67,19 @@ Work items for obeg. Due Monday 2026-11-30.
 - [x] Memory (ADR 0010): the Studio agent saves a Brand's lasting preferences ("no emojis", "short subject lines"); visible and editable in Studio, read-only in Setup
 - [x] Browser test in Docker with two Brands: learn from URL and PDF, correct by form and by chat, switch User, two Emails with Memory applied, reload
 - [x] Diagrams of each part updated; README media regenerated
-- [ ] README: skeleton and fixed parts, then review
-- [ ] Evaluation plan (design only)
+- [x] README: skeleton and fixed parts, then review
+- [x] Evaluation plan (design only)
 
 ## Stretch (from the assignment)
 - [x] Learning loop: keep the user's preferences from edits and apply them to the next Email (see Memory)
 - [x] Corrections: edit the Design system in Setup before the first Email (see Corrections by form and Setup chat)
 - [x] Screenshot check: the agent renders the Email, looks at it and fixes what is off-brand
 - [x] Sources disagree: precedence decides which wins (ADR 0003)
-- [ ] Test send to a real inbox
+- [ ] Test send to a real inbox (cut on purpose, see README)
 - [x] Emails in the Brand's language
 
-## Open points
-- Evaluation plan: brainstorm what good means, test set, gold signal, judge trust and cost of one run
-- Next: two more weeks, in priority order
+## Next (two more weeks, in priority order; the last items may not fit)
+- [ ] Evaluation: core suites (4 Learning sources, 10 Studio cases), gold files, judge and calibration
+- [ ] Web navigation: tuned browser tools and agent behaviour, precise screenshots, hosted Brand images used in Emails, products extracted into a product database (product grids in Emails)
+- [ ] Knowledge base: a wiki per Brand reached through tools (maybe MCP), replacing Memory, consolidated on a schedule; the Design system stays typed data
+- [ ] Hardening: frontend (nginx), backend and Postgres containers, JWT auth, data moved to Postgres
