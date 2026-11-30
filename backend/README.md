@@ -49,7 +49,7 @@ backend/
 │   │   ├── prompts.yaml      every agent prompt (instructions, notes), with Settings placeholders
 │   │   ├── prompts.py        loads and validates prompts.yaml
 │   │   ├── registry.py       one run at a time per key, and a way to stop it
-│   │   ├── messages.py       saved and resent model messages: compaction, screenshots, stopped Turns
+│   │   ├── messages.py       saved and resent model messages: compaction, screenshots, Turn context, stopped Turns
 │   │   └── failures.py       failed runs worded for the user
 │   ├── learning/             Learning agent
 │   │   ├── agent.py          agent and its tools: view_page, read_document, update_design_system, reject_source
