@@ -91,6 +91,7 @@ studio_agent = Agent(
 
 @studio_agent.instructions
 def brand_context(ctx: RunContext[TurnState]) -> str:
+    """Most stable first, the Email last, so the prompt cache holds as far as it can."""
     state = ctx.deps
     parts = [
         f'Brand: {json.dumps(state.brand.name, ensure_ascii=False)}',
@@ -99,11 +100,13 @@ def brand_context(ctx: RunContext[TurnState]) -> str:
         f'Brand images:\n{describe_images(state.brand)}',
         f'Memory when this Turn started (edit_memory results show it as it changes):\n'
         f'{state.memory_at_start or "Empty."}',
-        f'The Email when this Turn started (tool results show it as it changes):\n'
-        f'{listing(state.started_with)}',
     ]
     if state.design_system_note:
         parts.append(state.design_system_note)
+    parts.append(
+        f'The Email when this Turn started (tool results show it as it changes):\n'
+        f'{listing(state.started_with)}'
+    )
     return '\n\n'.join(parts)
 
 

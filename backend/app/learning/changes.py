@@ -88,7 +88,9 @@ class ImageEntry(Ref):
     )
     label: str = Field(description='What it shows, e.g. "logo", "lifestyle: runner on beach".')
     alt_text: str = Field(description="Alt text in the Brand's language.")
-    is_logo: bool = False
+    is_logo: bool = Field(
+        default=False, description="True for the Brand's logo or wordmark; set it on one image."
+    )
 
 
 class VoiceChanges(BaseModel):
@@ -99,8 +101,8 @@ class VoiceChanges(BaseModel):
     person: TextEntry | None = Field(None, description='e.g. "we, to you".')
     formality: FormalityEntry | None = None
     sentence_style: TextEntry | None = Field(None, description='e.g. "short punchy fragments".')
-    words_used: ListEntry | None = None
-    words_avoided: ListEntry | None = None
+    words_used: ListEntry | None = Field(None, description='Words the Brand favours.')
+    words_avoided: ListEntry | None = Field(None, description='Words the Brand never uses.')
     punctuation_emoji: PunctuationEntry | None = None
     example_phrases: ListEntry | None = Field(None, description='3-5, copied verbatim.')
     cta_examples: ListEntry | None = Field(None, description='Button labels, copied verbatim.')

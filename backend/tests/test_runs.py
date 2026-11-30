@@ -118,5 +118,5 @@ def test_a_stopped_turn_is_kept_as_chat_without_its_tool_calls() -> None:
 
 def test_the_learning_prompt_is_filled_from_settings() -> None:
     filled = PROMPTS.learning_instructions.format(max_brand_images=get_settings().max_brand_images)
-    assert f'up to {get_settings().max_brand_images} worth' in filled
+    assert f'up to {get_settings().max_brand_images} lifestyle' in filled
     assert '{' not in filled
