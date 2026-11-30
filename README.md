@@ -27,7 +27,8 @@ Solution for the AI Engineer [assignment](https://github.com/textyess/AI-email-a
 - Brand sources: Playwright (Chromium headless shell), Beautiful Soup, LiteParse + LibreOffice.
 - Frontend: React 19, TypeScript, Vite, React Router, TanStack Query; built with bun.
 - Storage: JSON files in `data/`.
-- Tooling: uv, ruff, ty, pytest, Biome, prek, just, Docker Compose.
+- Packaging: one Docker image (FastAPI serves the built frontend) run with Docker Compose; `data/` is a mounted volume.
+- Tooling: uv, ruff, ty, pytest, Biome, prek, just.
 
 ## Architecture
 ![General architecture](docs/diagrams/general.svg)

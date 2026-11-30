@@ -1,6 +1,6 @@
 # Each Turn sees the chat with compacted tool calls and the current Revision
 
-Every Turn's model messages are saved, and a history processor shrinks earlier Turns before each request: past `write_section` calls keep their kind, Section id, position and Rationale but drop their content fields, and tool results shrink to a short acknowledgement. The current Revision is written into the instructions. The model keeps the real record of what was asked, what it changed and why, the Revision stays the only truth about the Email's content, and the cost of a Turn does not grow with every Section ever written.
+Every Turn's model messages are saved, and a helper in `app/runs/messages.py` shrinks earlier Turns before each request: past `write_section` calls keep their kind, Section id, position and Rationale but drop their content fields, and tool results shrink to a short acknowledgement. The current Revision is written into the instructions. The model keeps the real record of what was asked, what it changed and why, the Revision stays the only truth about the Email's content, and the cost of a Turn does not grow with every Section ever written.
 
 ## Considered Options
 
