@@ -1,0 +1,104 @@
+.correctable {
+  display: flex;
+  flex: 1;
+  align-items: start;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.correctable > .value,
+.correctable > .muted {
+  margin-right: auto;
+}
+
+.pencil {
+  padding: 0 0.35rem;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+.swatch {
+  position: relative;
+}
+
+.swatch .correctable {
+  display: contents;
+}
+
+.swatch .pencil {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.3rem;
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.pencil:hover:not(:disabled) {
+  color: var(--accent-text);
+}
+
+.correction-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex: 1;
+  min-width: 0;
+  padding: 0.6rem;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--accent-soft);
+}
+
+.correction-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: end;
+}
+
+.correction-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  flex: 1;
+  min-width: 6rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.correction-input {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.correction-row input[type="color"] {
+  width: 2.5rem;
+  height: 2.1rem;
+  padding: 0.1rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--field);
+}
+
+.correction-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.correction-actions .primary {
+  width: auto;
+  margin-top: 0;
+}
+
+.correction-warning {
+  display: block;
+}

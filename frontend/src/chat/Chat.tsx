@@ -1,7 +1,12 @@
-import { type FormEvent, useEffect, useRef, useState } from 'react'
-import type { Cost, MemoryEdit, SectionComment, Turn } from '../api'
+import {
+  type FormEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from 'react'
+import type { MemoryEdit, SectionComment, Turn } from '../api'
 import { config } from '../config'
-import { formatCost } from '../format'
 import { MemoryMarker } from '../memory'
 
 export type PendingTurn = {
@@ -29,11 +34,9 @@ type Props = {
   stopping: boolean
   error: string | null
   maxChars: number
-  cost: Cost | null
-  costName: string
-  startedAt: number | null
-  comments: SectionComment[]
-  onRemoveComment: (sectionId: string) => void
+  costNote: ReactNode
+  comments?: SectionComment[]
+  onRemoveComment?: (sectionId: string) => void
   onSend: (message: string) => void
   onStop: () => void
   guide: readonly string[]
@@ -45,6 +48,10 @@ const STATUS_NOTE: Record<Turn['status'], string | null> = {
   completed: null,
   stopped: 'Stopped: the chat is kept, the changes are not.',
   failed: 'Failed: nothing was changed.',
+}
+
+export function turnNote(turn: Pick<Turn, 'status' | 'error'>): string | null {
+  return turn.error ? `Failed: ${turn.error}` : STATUS_NOTE[turn.status]
 }
 
 function CommentChips({
@@ -78,17 +85,6 @@ function CommentChips({
       ))}
     </ul>
   )
-}
-
-export function chatTurn(turn: Turn): ChatTurn {
-  return {
-    id: turn.id,
-    message: turn.message,
-    comments: turn.comments,
-    reply: turn.reply,
-    note: turn.error ? `Failed: ${turn.error}` : STATUS_NOTE[turn.status],
-    memoryEdits: turn.memory_edits ?? [],
-  }
 }
 
 function Steps({ steps }: { steps: string[] }) {
@@ -199,10 +195,8 @@ export function Chat({
   stopping,
   error,
   maxChars,
-  cost,
-  costName,
-  startedAt,
-  comments,
+  costNote,
+  comments = [],
   onRemoveComment,
   onSend,
   onStop,
@@ -247,7 +241,7 @@ export function Chat({
           }}
         />
       ) : (
-        <ol className="messages" ref={log} aria-live="polite">
+        <ol className="messages" ref={log}>
           {turns.map((turn) => (
             <TurnItem
               key={turn.id}
@@ -271,6 +265,9 @@ export function Chat({
           ) : null}
         </ol>
       )}
+      <p className="visually-hidden" role="status">
+        {pending ? pendingNote(pending, stopping) : (turns.at(-1)?.reply ?? '')}
+      </p>
       {error ? (
         <p className="error" role="alert">
           {error}
@@ -300,16 +297,7 @@ export function Chat({
           }}
         />
         <div className="composer-actions">
-          <span
-            className="muted small"
-            aria-live="off"
-            title="Tokens, dollars and seconds of every Turn here so far, as logged in data/costs.jsonl."
-          >
-            {cost
-              ? `${costName}: ${formatCost(cost)}`
-              : `${costName}: no cost yet`}
-            {startedAt !== null ? <LiveSeconds since={startedAt} /> : null}
-          </span>
+          {costNote}
           {busy ? (
             <button type="button" disabled={stopping} onClick={onStop}>
               Stop

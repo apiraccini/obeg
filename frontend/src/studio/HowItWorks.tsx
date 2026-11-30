@@ -19,7 +19,8 @@ export function HowItWorks() {
           </li>
           <li>
             The agent writes the Email as Sections (subject, hero, text, offer,
-            button, image) and explains each one; it never writes HTML.
+            button, image) and explains each one: click a Section in the preview
+            to read why, or to comment on it. It never writes HTML.
           </li>
           <li>
             Code renders the Sections with the Brand’s look into email-safe

@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react'
 import { KIND_LABELS } from '../config'
-import type { KnownSection } from './Studio'
+import type { KnownSection } from './known'
 
 type Props = {
   sectionId: string

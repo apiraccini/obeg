@@ -1,0 +1,163 @@
+.chat {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: 0.75rem;
+}
+
+.messages,
+.messages ol,
+.examples,
+.comment-chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.messages {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  overscroll-behavior: contain;
+}
+
+.messages ol {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.message {
+  max-width: 92%;
+  padding: 0.6rem 0.8rem;
+  border-radius: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.message p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.message p + p {
+  margin-top: 0.4rem;
+}
+
+.message.user {
+  align-self: flex-end;
+  background: var(--accent-soft);
+}
+
+.message.agent {
+  align-self: flex-start;
+  background: var(--page);
+  border: 1px solid var(--line);
+}
+
+.comment-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.4rem;
+}
+
+.comment-chip {
+  font-size: 0.8rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty-session {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.examples {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+button.example {
+  width: 100%;
+  text-align: left;
+  line-height: 1.4;
+}
+
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.composer textarea {
+  font: inherit;
+  color: inherit;
+  resize: vertical;
+  min-height: 4.5rem;
+  padding: 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--field);
+}
+
+.composer textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.composer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.composer-actions button.primary {
+  width: auto;
+  margin-top: 0;
+  padding-inline: 1.4rem;
+}
+
+.notice {
+  padding: 1rem;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  line-height: 1.5;
+}
+
+.comment-chip button.link {
+  padding: 0 0 0 0.35rem;
+  border: 0;
+}
+
+.guide {
+  margin: 0;
+  padding-left: 1.2rem;
+  line-height: 1.5;
+}
+
+.guide li + li {
+  margin-top: 0.3rem;
+}
+
+.steps summary {
+  cursor: pointer;
+}
+
+.steps ol {
+  margin: 0.25rem 0 0.5rem;
+  padding-left: 1.2rem;
+  overflow-wrap: anywhere;
+}

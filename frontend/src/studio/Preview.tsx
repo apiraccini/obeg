@@ -5,12 +5,11 @@ import {
   useRef,
   useState,
 } from 'react'
-import { type Brand, emailHtmlUrl, type SectionKind } from '../api'
+import { type Brand, emailHtmlUrl } from '../api'
 import { config, KIND_LABELS } from '../config'
 import { plural, withPlaceholders } from '../format'
 import { HowItWorks } from './HowItWorks'
-
-export type Streaming = { id: string; kind: SectionKind; rationale: string }
+import type { Streaming } from './known'
 
 type Props = {
   frame: RefObject<HTMLIFrameElement | null>

@@ -127,8 +127,13 @@ function FontSample({ font }: { font: Font }) {
 
 const list = (items: string[]) => items.join(' · ')
 
-function shortUrl(url: string): string {
-  const { hostname, pathname } = new URL(url)
+function webUrl(text: string): URL | null {
+  if (!URL.canParse(text)) return null
+  const url = new URL(text)
+  return url.protocol === 'http:' || url.protocol === 'https:' ? url : null
+}
+
+function shortUrl({ hostname, pathname }: URL): string {
   return `${hostname.replace(/^www\./, '')}${pathname.replace(/\/$/, '')}`
 }
 
@@ -325,11 +330,21 @@ export function DesignSystemView({
             path="details.social_links"
             render={(v) => (
               <span className="links">
-                {v.map((url) => (
-                  <a key={url} href={url} target="_blank" rel="noreferrer">
-                    {shortUrl(url)}
-                  </a>
-                ))}
+                {v.map((text) => {
+                  const url = webUrl(text)
+                  return url ? (
+                    <a
+                      key={text}
+                      href={url.href}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {shortUrl(url)}
+                    </a>
+                  ) : (
+                    <span key={text}>{text}</span>
+                  )
+                })}
               </span>
             )}
           />

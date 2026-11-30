@@ -5,6 +5,7 @@ import {
 } from 'react-router'
 import { App } from './App'
 import { createSession } from './api'
+import { isLearned } from './brand'
 import {
   brandsQuery,
   configQuery,
@@ -30,13 +31,14 @@ function toFirstBrand(screen: 'setup' | 'studio') {
   }
 }
 
-/** Opens the newest Session of the Brand, or a new one if it has none. */
+/** Opens the newest Session of the Brand, or a new one if it has none; a Brand not learned yet goes to Setup. */
 async function studioLoader(args: LoaderFunctionArgs) {
   const toBrand = await toFirstBrand('studio')(args)
   const { brandId, sessionId } = args.params
   if (toBrand || !brandId) return toBrand
   const brands = await queryClient.ensureQueryData(brandsQuery)
-  if (!brands.some((b) => b.id === brandId)) return redirect('/studio')
+  const brand = brands.find((b) => b.id === brandId)
+  if (!brand) return redirect('/studio')
   if (sessionId) {
     const session = await queryClient
       .ensureQueryData(sessionQuery(sessionId))
@@ -47,6 +49,7 @@ async function studioLoader(args: LoaderFunctionArgs) {
   }
   const sessions = await queryClient.ensureQueryData(sessionsQuery(brandId))
   if (sessions[0]) return redirect(`/studio/${brandId}/${sessions[0].id}`)
+  if (!isLearned(brand)) return redirect(`/setup/${brandId}`)
   const created = await createSession(brandId)
   queryClient.setQueryData(sessionQuery(created.id).queryKey, created)
   await queryClient.invalidateQueries(sessionsQuery(brandId))

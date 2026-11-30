@@ -1,0 +1,33 @@
+.page-status {
+  padding: 1rem 0;
+}
+
+.studio-header {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  grid-template-areas: "brand new memory" "email email email";
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.studio-header .field {
+  margin-bottom: 0;
+  min-width: 0;
+}
+
+.studio-header .brand-field {
+  grid-area: brand;
+}
+
+.studio-header .email-field {
+  grid-area: email;
+}
+
+.studio-header .new-email {
+  grid-area: new;
+}
+
+.studio-header select {
+  width: 100%;
+  text-overflow: ellipsis;
+}

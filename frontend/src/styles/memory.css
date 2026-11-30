@@ -1,0 +1,49 @@
+.studio-header .memory-button {
+  grid-area: memory;
+}
+
+.memory-popover {
+  width: min(460px, calc(100vw - 2rem));
+}
+
+.memory-input {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0.5rem 0;
+  padding: 0.5rem;
+  font: inherit;
+  color: inherit;
+  line-height: 1.5;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--field);
+  resize: vertical;
+}
+
+.memory-input:read-only {
+  color: var(--muted);
+}
+
+.memory-popover .popover-actions {
+  align-items: center;
+}
+
+.memory-popover .counter {
+  margin-right: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.memory-marker {
+  display: inline-block;
+  margin-top: 0.4rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  cursor: help;
+}
+
+.memory-text {
+  white-space: pre-line;
+  line-height: 1.5;
+}

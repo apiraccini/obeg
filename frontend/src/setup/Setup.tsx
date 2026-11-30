@@ -3,8 +3,8 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
-import { useBlocker, useNavigate, useParams } from 'react-router'
+import { useState } from 'react'
+import { useNavigate, useParams } from 'react-router'
 import {
   type Brand,
   learn,
@@ -13,19 +13,22 @@ import {
   type SetupTurn,
   stopLearning,
 } from '../api'
-import { formatCost } from '../format'
+import { isLearned } from '../brand'
+import { CostNote } from '../CostNote'
+import {
+  Chat,
+  type ChatTurn,
+  LiveSeconds,
+  type PendingTurn,
+  turnNote,
+} from '../chat/Chat'
 import {
   brandsQuery,
   configQuery,
   costsQuery,
   setupChatQuery,
 } from '../queries'
-import {
-  Chat,
-  type ChatTurn,
-  LiveSeconds,
-  type PendingTurn,
-} from '../studio/Chat'
+import { useLeaveGuard } from '../useLeaveGuard'
 import { useReportWorking } from '../user'
 import { BrandPicker } from './BrandPicker'
 import { DesignSystemView } from './DesignSystemView'
@@ -45,12 +48,6 @@ const CHAT_EXAMPLES = [
   'Why is the button colour what it is?',
 ]
 
-const STATUS_NOTE: Record<SetupTurn['status'], string | null> = {
-  completed: null,
-  stopped: 'Stopped: the chat is kept, the changes are not.',
-  failed: 'Failed: the Design system was not changed.',
-}
-
 function sourcesLabel(sources: NewSources | string[]): string {
   const refs = Array.isArray(sources)
     ? sources
@@ -65,7 +62,7 @@ function chatTurn(turn: SetupTurn): ChatTurn {
     message: [learnLine, turn.message].filter(Boolean).join('\n'),
     comments: [],
     reply: turn.reply,
-    note: turn.error ? `Failed: ${turn.error}` : STATUS_NOTE[turn.status],
+    note: turnNote(turn),
     steps: turn.steps,
   }
 }
@@ -132,7 +129,7 @@ function BrandSetup({ brands, brandId, limits }: Props) {
   const brand = brands.find((b) => b.id === brandId) ?? null
   const busy = pending !== null
   useReportWorking(busy)
-  const learned = brand?.sources.some((s) => s.status === 'learned') ?? false
+  const learned = brand !== null && isLearned(brand)
   const setupChat = useQuery({
     ...setupChatQuery(brandId ?? ''),
     enabled: brand !== null,
@@ -141,26 +138,13 @@ function BrandSetup({ brands, brandId, limits }: Props) {
     ...costsQuery({ brand_id: brandId ?? '', kind: 'setup' }),
     enabled: brand !== null,
   })
-  const blocker = useBlocker(busy)
-
-  useEffect(() => {
-    if (blocker.state !== 'blocked') return
-    if (
-      window.confirm(
-        'The agent is still working. Leaving stops it and discards its changes. Leave this page?',
-      )
-    ) {
+  useLeaveGuard(
+    busy,
+    'The agent is still working. Leaving stops it and discards its changes. Leave this page?',
+    () => {
       if (brandId) stopLearning(brandId).catch(() => {})
-      blocker.proceed()
-    } else blocker.reset()
-  }, [blocker, brandId])
-
-  useEffect(() => {
-    if (!busy) return
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [busy])
+    },
+  )
 
   function saveBrand(saved: Brand) {
     queryClient.setQueryData(brandsQuery.queryKey, (list) =>
@@ -219,24 +203,12 @@ function BrandSetup({ brands, brandId, limits }: Props) {
   }
 
   const shown = live ?? brand
-  const designSystem = (
-    <section className="panel setup-output" aria-label="Design system">
-      {shown ? (
-        <DesignSystemView brand={shown} locked={busy} />
-      ) : (
-        <p className="muted">
-          {brandId
-            ? `There is no Brand “${brandId}”; pick one or create it.`
-            : 'Create a Brand to start.'}
-        </p>
-      )}
-    </section>
-  )
   const totalCost = setupCost.data?.entries.length ? setupCost.data.total : null
+  const chatting = learned && chatOpen
 
-  if (brand && learned && chatOpen) {
-    return (
-      <div className="studio">
+  return (
+    <div className={chatting ? 'split' : 'setup'}>
+      {brand && chatting ? (
         <section className="panel chat-panel" aria-label="Setup chat">
           <div className="setup-chat-header">
             <h2 translate="no">{brand.name}</h2>
@@ -255,11 +227,11 @@ function BrandSetup({ brands, brandId, limits }: Props) {
             stopping={stopping}
             error={error}
             maxChars={limits.max_message_chars}
-            cost={totalCost}
-            costName="Learning this Brand"
-            startedAt={startedAt}
-            comments={[]}
-            onRemoveComment={() => {}}
+            costNote={
+              <CostNote label="Learning this Brand" cost={totalCost}>
+                {startedAt !== null ? <LiveSeconds since={startedAt} /> : null}
+              </CostNote>
+            }
             onSend={(message) => runTurn({ message })}
             onStop={stop}
             guide={CHAT_GUIDE}
@@ -267,66 +239,66 @@ function BrandSetup({ brands, brandId, limits }: Props) {
             placeholder="e.g. Our headings use Playfair Display…"
           />
         </section>
-        {designSystem}
-      </div>
-    )
-  }
-
-  return (
-    <div className="setup">
-      <section className="panel setup-input" aria-label="Brand sources">
-        <BrandPicker
-          brands={brands}
-          selectedId={brand?.id ?? null}
-          disabled={busy}
-          onSelect={(id) => navigate(`/setup/${id}`)}
-          onCreated={(created) => navigate(`/setup/${created.id}`)}
-        />
-        {brand ? (
-          <>
-            <SourcesForm
-              limits={limits}
-              sources={sources}
-              disabled={busy}
-              onChange={setSources}
-              onLearn={() => runTurn({ sources })}
-            />
-            {pending && startedAt !== null ? (
-              <StepLine
-                pending={pending}
-                startedAt={startedAt}
-                stopping={stopping}
-                onStop={stop}
-              />
-            ) : null}
-            {reply ? <p className="agent-reply">{reply}</p> : null}
-            {learned ? (
-              <button
-                type="button"
-                className="chat-open"
+      ) : (
+        <section className="panel setup-input" aria-label="Brand sources">
+          <BrandPicker
+            brands={brands}
+            selectedId={brand?.id ?? null}
+            disabled={busy}
+            onSelect={(id) => navigate(`/setup/${id}`)}
+            onCreated={(created) => navigate(`/setup/${created.id}`)}
+          />
+          {brand ? (
+            <>
+              <SourcesForm
+                limits={limits}
+                sources={sources}
                 disabled={busy}
-                onClick={() => setChatOpen(true)}
-              >
-                Chat with the agent
-              </button>
-            ) : null}
-            {totalCost ? (
-              <p
-                className="muted small"
-                title="Tokens, dollars and seconds of every Setup Turn for this Brand, as logged in data/costs.jsonl."
-              >
-                Learning this Brand so far: {formatCost(totalCost)}
-              </p>
-            ) : null}
-          </>
-        ) : null}
-        {error ? (
-          <p className="error" role="alert">
-            {error}
+                onChange={setSources}
+                onLearn={() => runTurn({ sources })}
+              />
+              {pending && startedAt !== null ? (
+                <StepLine
+                  pending={pending}
+                  startedAt={startedAt}
+                  stopping={stopping}
+                  onStop={stop}
+                />
+              ) : null}
+              {reply ? <p className="agent-reply">{reply}</p> : null}
+              {learned ? (
+                <button
+                  type="button"
+                  className="chat-open"
+                  disabled={busy}
+                  onClick={() => setChatOpen(true)}
+                >
+                  Chat with the agent
+                </button>
+              ) : null}
+              {totalCost ? (
+                <CostNote label="Learning this Brand" cost={totalCost} />
+              ) : null}
+            </>
+          ) : null}
+          {error ? (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          ) : null}
+        </section>
+      )}
+      <section className="panel setup-output" aria-label="Design system">
+        {shown ? (
+          <DesignSystemView brand={shown} locked={busy} />
+        ) : (
+          <p className="muted">
+            {brandId
+              ? `There is no Brand “${brandId}”; pick one or create it.`
+              : 'Create a Brand to start.'}
           </p>
-        ) : null}
+        )}
       </section>
-      {designSystem}
     </div>
   )
 }

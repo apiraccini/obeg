@@ -4,18 +4,20 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
-import { Link, useBlocker, useParams } from 'react-router'
+import { useRef, useState } from 'react'
+import { Link, useParams } from 'react-router'
 import {
   type Brand,
   type MemoryEdit,
-  type Section,
   type SectionComment,
-  type Session,
   sendTurn,
   stopTurn,
+  type Turn,
   type TurnEvent,
 } from '../api'
+import { isLearned } from '../brand'
+import { CostNote } from '../CostNote'
+import { Chat, type ChatTurn, LiveSeconds, turnNote } from '../chat/Chat'
 import { config } from '../config'
 import { placeholdersIn } from '../format'
 import {
@@ -25,10 +27,17 @@ import {
   memoryQuery,
   sessionQuery,
 } from '../queries'
+import { useLeaveGuard } from '../useLeaveGuard'
 import { useReportWorking } from '../user'
-import { Chat, chatTurn } from './Chat'
 import { arrange, replaceDocument, select, showSection } from './frame'
-import { Preview, type Streaming } from './Preview'
+import {
+  type Known,
+  type KnownSection,
+  knownOf,
+  lineOf,
+  type Streaming,
+} from './known'
+import { Preview } from './Preview'
 import { RationalePopover } from './RationalePopover'
 import { StudioHeader } from './StudioHeader'
 
@@ -59,22 +68,15 @@ export function Studio() {
   )
 }
 
-export type KnownSection = Omit<Section, 'id'>
-
-type Known = Record<string, KnownSection>
-
-function knownOf(session: Session): Known {
-  const sections = session.current?.email.sections ?? []
-  return Object.fromEntries(
-    sections.map((s) => [
-      s.id,
-      { kind: s.kind, rationale: s.rationale, fields: s.fields },
-    ]),
-  )
-}
-
-function lineOf(known: Known, kind: 'subject' | 'preheader'): string {
-  return String(known[kind]?.fields.text ?? '')
+function chatTurn(turn: Turn): ChatTurn {
+  return {
+    id: turn.id,
+    message: turn.message,
+    comments: turn.comments,
+    reply: turn.reply,
+    note: turnNote(turn),
+    memoryEdits: turn.memory_edits ?? [],
+  }
 }
 
 type TurnInput = { message: string; comments: SectionComment[] }
@@ -105,7 +107,7 @@ function StudioSession({
   const [styleRationale, setStyleRationale] = useState(
     session.current?.email.style_rationale ?? null,
   )
-  const learned = brand.sources.some((s) => s.status === 'learned')
+  const learned = isLearned(brand)
 
   const turn = useMutation({
     mutationFn: (input: TurnInput) => sendTurn(sessionId, input, onEvent),
@@ -144,22 +146,9 @@ function StudioSession({
   const stop = useMutation({ mutationFn: () => stopTurn(sessionId) })
   const busy = turn.isPending
   useReportWorking(busy)
-  const blocker = useBlocker(busy)
-
-  useEffect(() => {
-    if (blocker.state !== 'blocked') return
-    if (window.confirm('The agent is still writing. Stop it and leave?')) {
-      stopTurn(sessionId)
-      blocker.proceed()
-    } else blocker.reset()
-  }, [blocker, sessionId])
-
-  useEffect(() => {
-    if (!busy) return
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault()
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [busy])
+  useLeaveGuard(busy, 'The agent is still writing. Stop it and leave?', () => {
+    stopTurn(sessionId).catch(() => {})
+  })
 
   function remember(id: string, section: KnownSection | null) {
     setKnown((now) => {
@@ -255,7 +244,7 @@ function StudioSession({
     : null
 
   return (
-    <div className="studio">
+    <div className="split">
       <section className="panel chat-panel" aria-label="Chat">
         <StudioHeader
           brands={brands}
@@ -270,9 +259,14 @@ function StudioSession({
             stopping={stop.isPending || stop.isSuccess}
             error={error}
             maxChars={limits.max_message_chars}
-            cost={sessionCost.data?.total ?? null}
-            costName="This email"
-            startedAt={busy ? turn.submittedAt : null}
+            costNote={
+              <CostNote
+                label="This email"
+                cost={sessionCost.data?.total ?? null}
+              >
+                {busy ? <LiveSeconds since={turn.submittedAt} /> : null}
+              </CostNote>
+            }
             comments={comments}
             onRemoveComment={(id) => saveComment(id, '')}
             onSend={(message) => {

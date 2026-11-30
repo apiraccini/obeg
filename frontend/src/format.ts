@@ -10,7 +10,7 @@ const COUNT = new Intl.NumberFormat()
 export function formatCost(cost: Cost): string {
   const tokens = COUNT.format(cost.input_tokens + cost.output_tokens)
   const atLeast = cost.lower_bound ? '≥ ' : ''
-  return `${atLeast}${tokens} tokens · ${atLeast}${DOLLARS.format(cost.dollars)} · ${cost.seconds} s`
+  return `${atLeast}${tokens} tokens · ${atLeast}${DOLLARS.format(cost.dollars)} · ${cost.seconds.toFixed(1)} s`
 }
 
 export function plural(n: number, word: string): string {
